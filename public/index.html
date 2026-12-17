@@ -1,0 +1,1481 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>GroupStreaming</title>
+<meta name="claude:search" content="Painel para administrar cotas de streaming compartilhadas: lucro do mês, quem pagou e quem está atrasado, comprovantes de Pix para conferir, quem adicionar ou remover dos grupos e quando cada assinatura renova. Tem abas de pagamentos, membros, grupos e mensagens do bot de WhatsApp. Parece um painel financeiro com cartões de resumo, gráfico de barras e tabelas.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1310" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%229%22 fill=%22%2300d95a%22/%3E%3Cpath d=%22M9,8l3.5,2v12L9,24zM14,10.86l3.5,2v6.28l-3.5,2zM19,13.71L23,16l-4,2.29z%22 fill=%22%23032611%22/%3E%3C/svg%3E">
+<style>
+/* Painel — mesmo padrão visual da área do cliente (cores, fontes do sistema, cantos, botões e janelas).
+   Sem fontes externas: nada é baixado de terceiros ao abrir o painel. */
+:root {
+  --bg: #f4f6f3; --surface: #ffffff; --sunken: #f1f4f1; --campo: #f6f8f6; --line: #e2e7e3; --line-forte: #cdd6d0;
+  --fg: #111a14; --muted: #5b6861; --accent: #00d95a; --accent-forte: #00c04f; --accent-text: #00743a; --accent-ink: #032611; --accent-soft: #e2f8eb;
+  --good: #0b7a3c; --good-soft: #e2f6ea; --warn: #8a5300; --warn-soft: #fdf0d8; --bad: #b3261e; --bad-soft: #fde8e6;
+  --s1: #257de0; --s2: #f47230;
+  --f-display: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --r: 14px; --r-card: 20px;
+  --sombra: 0 1px 2px rgba(17, 26, 20, .05), 0 6px 24px -8px rgba(17, 26, 20, .10);
+  --sombra-alta: 0 24px 64px -12px rgba(0, 0, 0, .35);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0d1310; --surface: #151d18; --sunken: #111814; --campo: #111814; --line: #243029; --line-forte: #33413a;
+  --fg: #e7eee9; --muted: #9aa8a0; --accent: #00d95a; --accent-forte: #21e471; --accent-text: #4be88e; --accent-ink: #032611; --accent-soft: #0f3320;
+  --good: #4ade80; --good-soft: #12321f; --warn: #f2c262; --warn-soft: #392b0e; --bad: #ff8f86; --bad-soft: #3e1a17;
+  --s1: #338ced; --s2: #e76624; --sombra: 0 1px 0 rgba(255, 255, 255, .03) inset; --sombra-alta: 0 24px 64px -12px rgba(0, 0, 0, .7); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0d1310; --surface: #151d18; --sunken: #111814; --campo: #111814; --line: #243029; --line-forte: #33413a;
+  --fg: #e7eee9; --muted: #9aa8a0; --accent: #00d95a; --accent-forte: #21e471; --accent-text: #4be88e; --accent-ink: #032611; --accent-soft: #0f3320;
+  --good: #4ade80; --good-soft: #12321f; --warn: #f2c262; --warn-soft: #392b0e; --bad: #ff8f86; --bad-soft: #3e1a17;
+  --s1: #338ced; --s2: #e76624; --sombra: 0 1px 0 rgba(255, 255, 255, .03) inset; --sombra-alta: 0 24px 64px -12px rgba(0, 0, 0, .7); color-scheme: dark; }
+
+/* base */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--fg); font: 14.5px/1.5 var(--f-body); margin: 0; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: -0.015em; line-height: 1.25; }
+h2 { font-size: 1.1rem; font-weight: 750; }
+h3 { font-size: 1rem; font-weight: 700; }
+.num, td.v, .mono { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--f-mono); font-size: 12px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+::selection { background: var(--accent-soft); }
+.ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* topo */
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid var(--line); }
+@supports not (background: color-mix(in srgb, red 50%, transparent)) { header { background: var(--bg); } }
+.top { display: flex; align-items: center; gap: 12px; padding-block: 12px 8px; flex-wrap: wrap; }
+.marca { display: flex; align-items: center; gap: 10px; margin-right: auto; min-width: 0; }
+.marca svg { flex: none; width: 34px; height: 34px; }
+.marca svg rect { fill: var(--accent); }
+.marca svg path { fill: var(--accent-ink); }
+.marca h1 { font-size: 1.1rem; font-weight: 800; }
+.marca small { display: block; color: var(--muted); font-size: 12px; font-family: var(--f-body); letter-spacing: 0; font-weight: 500; }
+.mes { display: flex; align-items: center; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; box-shadow: var(--sombra); }
+.mes button { border: 0; background: none; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; color: var(--muted); font-size: 18px; line-height: 1; }
+.mes button:hover { background: var(--sunken); color: var(--fg); }
+.mes span { min-width: 128px; text-align: center; font-weight: 700; text-transform: capitalize; }
+#sair { border-radius: 999px; }
+nav.abas { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding-bottom: 8px; margin-inline: -4px; padding-inline: 4px; scroll-snap-type: x proximity; }
+nav.abas::-webkit-scrollbar { display: none; }
+nav.abas button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 8px 10px; font-size: 14px; min-height: 38px; cursor: pointer; color: var(--muted); font-weight: 600; border-radius: 10px; white-space: nowrap; scroll-snap-align: start; transition: background .15s, color .15s; }
+nav.abas button .ico { width: 17px; height: 17px; }
+nav.abas button:hover { background: var(--sunken); color: var(--fg); }
+nav.abas button[aria-selected="true"] { color: var(--accent-text); background: var(--accent-soft); }
+nav.abas .cont { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--bad); color: #fff; font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; }
+nav.abas .cont:empty { display: none; }
+
+main { padding-block: 20px 64px; display: grid; gap: 20px; }
+.aviso-demo { background: var(--accent-soft); color: var(--fg); border-radius: var(--r); padding: 12px 16px; font-size: 13.5px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.aviso-demo b { color: var(--accent-text); }
+
+/* KPIs */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 18px 20px; display: grid; gap: 4px; align-content: start; box-shadow: var(--sombra); min-width: 0; }
+.kpi .rot { color: var(--muted); font-size: 12.5px; font-weight: 650; }
+.kpi .val { font-family: var(--f-display); font-size: 1.75rem; font-weight: 800; letter-spacing: -.025em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.kpi .sub { color: var(--muted); font-size: 12.5px; }
+.kpi.destaque { background: linear-gradient(135deg, var(--accent-soft), var(--surface) 80%); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.kpi.destaque .rot { color: var(--accent-text); }
+.barra { height: 6px; border-radius: 3px; background: var(--sunken); overflow: hidden; margin-top: 8px; }
+.barra i { display: block; height: 100%; background: var(--good); border-radius: 3px; }
+.neg { color: var(--bad); }
+
+.duas { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.bloco { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 20px; display: grid; gap: 14px; min-width: 0; box-shadow: var(--sombra); }
+.bloco-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bloco-top h2 { margin-right: auto; }
+.dica { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+
+/* lista de ações */
+.acoes { display: grid; gap: 8px; }
+.acao { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: var(--r); background: var(--sunken); border: 1px solid transparent; transition: border-color .15s; }
+.acao:hover { border-color: var(--line); }
+.acao .t { font-weight: 650; }
+.acao .d { color: var(--muted); font-size: 12.5px; }
+.acao .btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+.ic svg { width: 17px; height: 17px; }
+.ic.good { background: var(--good-soft); color: var(--good); }
+.ic.warn { background: var(--warn-soft); color: var(--warn); }
+.ic.bad { background: var(--bad-soft); color: var(--bad); }
+.ic.info { background: var(--accent-soft); color: var(--accent-text); }
+.vazio { color: var(--muted); padding: 24px; text-align: center; border: 1.5px dashed var(--line); border-radius: var(--r); }
+
+/* botões */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; border: 1.5px solid var(--line-forte); background: var(--surface); padding: 0 14px; border-radius: 10px; cursor: pointer; font-weight: 650; font-size: 13.5px; white-space: nowrap; transition: border-color .15s, background .15s, transform .08s; }
+.btn:hover { border-color: var(--muted); background: var(--sunken); }
+.btn:active { transform: translateY(1px); }
+.btn.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--accent) 70%, transparent); }
+.btn.pri:hover { background: var(--accent-forte); border-color: var(--accent-forte); }
+a.btn { color: inherit; text-decoration: none; }
+a.btn.pri { color: var(--accent-ink); }
+.btn.peq { min-height: 30px; padding: 0 10px; font-size: 12.5px; border-radius: 8px; border-width: 1px; }
+.btn.perigo { color: var(--bad); }
+.btn.perigo:hover { border-color: var(--bad); background: var(--bad-soft); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* pílulas de status (sempre com texto, a cor nunca é o único sinal) */
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.pill.pago { background: var(--good-soft); color: var(--good); }
+.pill.pendente { background: var(--sunken); color: var(--muted); }
+.pill.atrasado { background: var(--bad-soft); color: var(--bad); }
+.pill.comprovante { background: var(--warn-soft); color: var(--warn); }
+.pill.st-ok { background: var(--good-soft); color: var(--good); }
+.pill.st-vagas { background: var(--warn-soft); color: var(--warn); }
+.pill.st-prej { background: var(--bad-soft); color: var(--bad); }
+.pill.isento { background: var(--accent-soft); color: var(--accent-text); }
+.kpis.saude .kpi { background: var(--sunken); border-color: transparent; box-shadow: none; }
+.kpis.saude .val { font-size: 1.4rem; }
+
+/* gráfico */
+.legenda { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
+.legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.legenda i { width: 10px; height: 10px; border-radius: 3px; }
+.grafico { position: relative; }
+.grafico svg { display: block; width: 100%; height: auto; overflow: visible; }
+.grafico text { fill: var(--muted); font-size: 11px; font-family: var(--f-body); }
+.grafico .grade { stroke: var(--line); stroke-width: 1; }
+.grafico .zero { stroke: var(--muted); stroke-width: 1; }
+.grafico .alvo { fill: transparent; cursor: pointer; }
+.grafico .alvo:hover, .grafico .alvo.ativo { fill: var(--sunken); }
+.tip { position: absolute; pointer-events: none; background: var(--fg); color: var(--bg); padding: 8px 12px; border-radius: 10px; font-size: 12px; line-height: 1.5; white-space: nowrap; transform: translate(-50%, -100%); z-index: 2; box-shadow: var(--sombra-alta); }
+.tip b { font-family: var(--f-display); }
+.tip .lin { display: flex; gap: 10px; justify-content: space-between; font-variant-numeric: tabular-nums; }
+
+/* tabelas */
+.tabela { overflow-x: auto; margin-inline: -20px; padding-inline: 20px; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th { text-align: left; font-weight: 650; color: var(--muted); font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 11px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tbody tr { transition: background .12s; }
+tbody tr:hover td { background: var(--sunken); }
+tr:last-child td { border-bottom: 0; }
+th.v, td.v { text-align: right; white-space: nowrap; }
+th .ordena { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; padding: 4px 2px; border-radius: 6px; }
+th .ordena:hover { color: var(--fg); }
+th .ordena:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+th .seta { display: inline-block; min-width: 10px; font-size: 10px; opacity: .45; }
+th[aria-sort="ascending"] .seta, th[aria-sort="descending"] .seta { opacity: 1; }
+td .sec { display: block; color: var(--muted); font-size: 12px; }
+td.acts { text-align: right; white-space: nowrap; }
+td.acts .btn + .btn { margin-left: 4px; }
+.ocup { display: flex; gap: 3px; }
+.ocup i { width: 12px; height: 12px; border-radius: 4px; background: var(--sunken); border: 1px solid var(--line); }
+.ocup i.on { background: var(--accent); border-color: var(--accent); }
+
+.filtros { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line-forte); background: var(--surface); border-radius: 999px; padding: 5px 13px; min-height: 32px; cursor: pointer; font-size: 12.5px; font-weight: 600; transition: background .15s, border-color .15s; }
+.chip:hover { border-color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.busca { border: 1.5px solid var(--line-forte); background: var(--campo); border-radius: 10px; padding: 0 12px; min-height: 36px; min-width: 0; width: 240px; max-width: 100%; }
+.busca:focus { outline: none; border-color: var(--accent-forte); background: var(--surface); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+
+.toggle { position: relative; width: 40px; height: 24px; border-radius: 12px; border: 0; background: var(--line-forte); cursor: pointer; flex: none; padding: 0; transition: background .15s; }
+.toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform 0.15s; }
+.toggle[aria-checked="true"] { background: var(--good); }
+.toggle[aria-checked="true"]::after { transform: translateX(16px); }
+
+/* mensagens */
+.msgs { display: grid; gap: 6px; }
+.msg { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.msg .q { color: var(--muted); font-size: 12px; }
+.msg .c { overflow-wrap: anywhere; }
+.msg .dir { font-weight: 650; font-size: 12px; }
+.msg .dir.rec { color: var(--accent-text); }
+.msg .erro { color: var(--bad); font-size: 12px; }
+.hist-zap { border-top: 1px solid var(--line); padding-top: 12px; }
+.hist-zap summary { cursor: pointer; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.hist-zap .msg { grid-template-columns: 120px minmax(0, 1fr); }
+
+/* janelas (diálogo) */
+dialog { border: 1px solid var(--line); border-radius: 22px; padding: 0; background: var(--surface); color: var(--fg); width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); box-shadow: var(--sombra-alta); }
+dialog::backdrop { background: rgba(6, 12, 9, .55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+dialog form { padding: 24px; display: grid; gap: 14px; }
+dialog h2 { font-size: 1.2rem; }
+.campo { display: grid; gap: 6px; }
+.campo label { font-size: 13px; font-weight: 650; color: var(--fg); }
+.campo input, .campo select, .campo textarea, .campo-linha input, .conta-linha input, .tvar textarea, dialog textarea {
+  border: 1.5px solid var(--line-forte); background: var(--campo); border-radius: 12px; padding: 10px 12px; min-height: 44px; width: 100%; color: var(--fg); transition: border-color .15s, box-shadow .15s, background .15s; }
+.campo input:hover, .campo select:hover, .campo textarea:hover { border-color: var(--muted); }
+.campo input:focus, .campo select:focus, .campo textarea:focus, .campo-linha input:focus, .conta-linha input:focus, .tvar textarea:focus, dialog textarea:focus {
+  outline: none; border-color: var(--accent-forte); background: var(--surface); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; accent-color: var(--accent-forte); }
+.lado { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.check { display: flex; gap: 4px 10px; align-items: center; flex-wrap: wrap; font-size: 13.5px; }
+.check .dica { flex-basis: 100%; padding-left: 28px; }
+.rodape { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; flex-wrap: wrap; }
+.rodape .btn { min-height: 42px; padding: 0 18px; }
+.rodape .esq { margin-right: auto; }
+.erro-form { color: var(--bad); background: var(--bad-soft); font-size: 13px; padding: 10px 12px; border-radius: 10px; }
+.erro-form:empty { display: none; }
+.qrbox { display: grid; place-items: center; min-height: 264px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 12px; max-width: 300px; }
+.qrbox img { max-width: 100%; height: auto; }
+
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: var(--fg); color: var(--bg); padding: 12px 18px; border-radius: 999px; font-weight: 650; z-index: 20; max-width: calc(100vw - 32px); box-shadow: var(--sombra-alta); }
+.toast[hidden] { display: none; }
+.toast::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+
+@media (max-width: 900px) { .duas { grid-template-columns: minmax(0, 1fr); } .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  body { font-size: 15px; }
+  .top { gap: 10px; }
+  .marca small { display: none; }
+  .top { flex-wrap: nowrap; padding-block: 10px 6px; }
+  .marca { margin-right: 0; }
+  .marca h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .mes { flex: 1; min-width: 0; justify-content: space-between; }
+  .mes span { flex: 1; min-width: 0; }
+  #sair { order: 3; font-size: 0; gap: 0; width: 40px; padding: 0; }
+  #sair .ico { width: 18px; height: 18px; }
+  .bloco { padding: 16px; border-radius: 18px; }
+  .tabela { margin-inline: -16px; padding-inline: 16px; }
+  .kpi { padding: 14px 16px; border-radius: 18px; }
+  .kpi .val { font-size: 1.35rem; }
+  .acao { grid-template-columns: auto minmax(0, 1fr); }
+  .acao .btns { grid-column: 1 / -1; justify-content: flex-start; }
+  .btn { min-height: 40px; }
+  .btn.peq { min-height: 36px; padding: 0 12px; }
+  .lado { grid-template-columns: 1fr; }
+  .busca { width: 100%; min-height: 42px; }
+  dialog { width: 100%; max-width: 100%; max-height: 92dvh; margin: auto 0 0; border-radius: 22px 22px 0 0; border-bottom: 0; }
+  dialog form { padding: 20px 18px max(18px, env(safe-area-inset-bottom)); }
+  .rodape .btn { flex: 1; }
+}
+/* tabelas viram cartões no celular (cada célula ganha o nome da coluna em data-rot) */
+@media (max-width: 640px) {
+  .tabela { overflow: visible; margin-inline: 0; padding-inline: 0; }
+  .tabela table { display: flex; flex-direction: column; }
+  .tabela thead, .tabela tbody, .tabela tbody tr, .tabela td { display: block; }
+  .tabela caption { order: 3; display: block; }
+  .tabela thead tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-bottom: 10px; }
+  .tabela thead th { display: none; border: 0; padding: 0; }
+  .tabela thead th:has(.ordena) { display: block; }
+  .tabela thead tr:has(.ordena)::before { content: "Ordenar:"; font-size: 12px; color: var(--muted); margin-right: 2px; }
+  .tabela th .ordena { border: 1px solid var(--line-forte); border-radius: 999px; padding: 4px 11px; min-height: 32px; font-size: 12.5px; font-weight: 600; color: var(--fg); }
+  .tabela th[aria-sort="ascending"] .ordena, .tabela th[aria-sort="descending"] .ordena { background: var(--accent-soft); color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+  .tabela tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; }
+  .tabela tbody tr + tr { margin-top: 10px; }
+  .tabela tbody tr:hover td { background: none; }
+  .tabela td, .tabela td.v { border: 0; padding: 0; min-width: 0; text-align: left; white-space: normal; }
+  .tabela td:first-child { grid-column: 1 / -1; font-size: 15px; }
+  .tabela td[data-rot]:not(:first-child)::before { content: attr(data-rot); display: block; margin-bottom: 3px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+  .tabela td.acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .tabela td.acts .btn { flex: 1 1 auto; }
+  .tabela td.acts .btn + .btn { margin-left: 0; }
+  .tabela td.acts:empty { display: none; }
+  .tabela td .check { flex-wrap: nowrap; }
+  .tabela td .check .dica { flex-basis: auto; padding-left: 0; }
+  .tabela tbody tr:has(> td[colspan]) { display: block; border: 0; padding: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: sobe .22s cubic-bezier(.2, .7, .3, 1); }
+  main > * { animation: sobe .25s cubic-bezier(.2, .7, .3, 1) both; }
+}
+@keyframes sobe { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .toggle::after { transition: none; } }
+
+/* Grupos em cards */
+.grupos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; align-items: start; }
+.gcard { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--sombra); }
+.gcard[open] { grid-column: 1 / -1; border-color: var(--accent); }
+.gcard summary { list-style: none; cursor: pointer; padding: 18px; display: grid; gap: 12px; border-radius: var(--r-card); }
+.gcard summary::-webkit-details-marker { display: none; }
+.gcard summary:hover { background: var(--sunken); }
+.gcard summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gtopo { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.gtopo > div { display: grid; gap: 2px; min-width: 0; }
+.gnome { font-size: 16px; }
+.gseta { flex: none; width: 10px; height: 10px; margin-top: 6px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .15s; }
+.gcard[open] .gseta { transform: rotate(-135deg); margin-top: 10px; }
+.gnums { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.gnums > div, .gresumo > div { display: grid; gap: 2px; }
+.gl { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.gv { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gv.bom { color: var(--good); }
+.gbarra { height: 8px; border-radius: 99px; background: var(--sunken); overflow: hidden; }
+.gbarra i { display: block; height: 100%; background: var(--good); border-radius: 99px; }
+.gprev { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
+.gcorpo { padding: 4px 16px 16px; display: grid; gap: 12px; border-top: 1px solid var(--line); }
+.gresumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; padding-top: 12px; }
+.gresumo b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.gsub { margin: 4px 0 0; font-size: 14px; }
+.glista { list-style: none; margin: 0; padding: 0; display: grid; }
+.gm { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.gm:first-child { border-top: 0; }
+.gm-nome { display: grid; gap: 1px; min-width: 0; font-weight: 600; }
+.gvazio { padding: 8px 0; color: var(--muted); font-size: 14px; }
+.gacoes { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--line); }
+
+/* Calendário */
+.cal-nav { display: flex; gap: 6px; }
+.cal-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.cal-resumo > div { display: grid; gap: 2px; }
+.cal-resumo b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.cal-resumo b.bom { color: var(--good); }
+.cal-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-sem { text-align: center; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 4px 0; }
+.cal-dia { all: unset; box-sizing: border-box; cursor: pointer; position: relative; min-height: 58px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); display: grid; align-content: space-between; gap: 4px; }
+.cal-dia:hover { background: var(--sunken); }
+.cal-dia:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cal-dia .n { font-size: 13px; font-weight: 600; }
+.cal-dia.hoje { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.cal-dia.hoje .n { color: var(--accent-text); }
+.cal-dia.sel { background: var(--accent-soft, var(--sunken)); border-color: var(--accent); }
+.cal-dia .pts { display: flex; flex-wrap: wrap; gap: 3px; min-height: 8px; }
+.pt { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.pt.atrasado { background: var(--bad); } .pt.comprovante { background: var(--warn); } .pt.pendente { background: var(--muted); opacity: .6; } .pt.pago { background: var(--good); }
+.cal-dia .qtd { position: absolute; top: 5px; right: 6px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cartao-tag { position: absolute; bottom: 4px; right: 6px; font-size: 11px; color: var(--accent-text); }
+.cal-legenda .cartao-tag { position: static; }
+.cal-vazio { min-height: 58px; }
+.cal-legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.cal-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-detalhe { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 6px; }
+.cal-detalhe h3 { margin: 0; font-size: 15px; }
+.cal-detalhe h3::first-letter { text-transform: uppercase; }
+.cal-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+.cal-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.cal-item:first-child { border-top: 0; }
+.cal-t { display: grid; gap: 1px; min-width: 0; }
+.cal-ic { color: var(--accent-text); margin-right: 4px; }
+@media (max-width: 560px) { .cal-grade { gap: 3px; } .cal-dia { min-height: 50px; padding: 4px; } .cal-vazio { min-height: 50px; } }
+
+.coluna { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.cal-resumo, p.cal-resumo { display: block; margin: 0; font-size: 14px; color: var(--muted); }
+.cal-resumo b.bom { color: var(--good); }
+.cal-item { padding: 8px 0; font-size: 14px; }
+.cal-dia { min-height: 46px; padding: 5px; }
+.cal-vazio { min-height: 46px; }
+
+/* Lista de espera, textos e extras */
+.gbtns, .espera-acoes { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.espera-acoes { justify-content: flex-end; }
+.exporta { color: var(--accent-text); font-weight: 600; }
+.link-btn { all: unset; color: var(--accent-text); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.link-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+.resumo-mes { white-space: pre-wrap; font: 13.5px/1.6 var(--f-body); background: var(--sunken); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 12px 0; max-height: 60vh; overflow: auto; }
+.tlista { display: grid; gap: 10px; }
+.tcard { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sombra); }
+.tcard summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: var(--r); }
+.tcard summary::-webkit-details-marker { display: none; }
+.tcard summary b { flex: 1; }
+.tcard summary:hover { background: var(--sunken); }
+.tcard[open] .gseta { transform: rotate(-135deg); }
+.tcorpo { padding: 4px 16px 16px; display: grid; gap: 12px; border-top: 1px solid var(--line); }
+.tvars { display: grid; gap: 10px; }
+.tvar { display: grid; gap: 6px; justify-items: start; }
+.tvar textarea { min-height: 120px; line-height: 1.45; resize: vertical; }
+.previa { display: grid; gap: 6px; }
+.balao { white-space: pre-wrap; padding: 12px 14px; background: var(--accent-soft); border-radius: 14px 14px 14px 4px; font-size: 14px; line-height: 1.45; }
+.tacoes { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.chip.pequeno, .tcorpo .chip { font-size: 12.5px; padding: 3px 9px; }
+
+.atvlista { list-style: none; margin: 12px 0 0; padding: 0; }
+.atv { display: grid; grid-template-columns: 92px 120px 1fr; gap: 10px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.atv-q { color: var(--muted, #667); font-variant-numeric: tabular-nums; }
+.atv-o { font-size: 12.5px; font-weight: 600; }
+.atv-t { overflow-wrap: anywhere; }
+@media (max-width: 640px) { .atv { grid-template-columns: 1fr auto; } .atv-t { grid-column: 1 / -1; } }
+.previa-reaj { font-size: 14px; max-height: 200px; overflow: auto; }
+.previa-reaj ul { margin: 6px 0 0; padding-left: 18px; }
+nav.abas button[hidden] { display: none; }
+.conta-linha { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 6px; margin-bottom: 8px; }
+.conta-linha input { min-width: 0; }
+@media (max-width: 620px) { .conta-linha { grid-template-columns: 1fr 1fr; } .conta-linha .c-nome { grid-column: 1 / -1; } }
+.chave { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.chave input { width: 22px; height: 22px; accent-color: var(--accent); }
+.campo-linha { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; align-items: center; }
+.campo-linha input { min-height: 40px; padding: 6px 10px; }
+.apagado { opacity: .5; }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="marca">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9"/><path d="M9,8l3.5,2v12L9,24zM14,10.86l3.5,2v6.28l-3.5,2zM19,13.71L23,16l-4,2.29z"/></svg>
+        <h1>GroupStreaming<small id="subtitulo">Streamings compartilhados</small></h1>
+      </div>
+      <button type="button" id="sair" class="btn peq" aria-label="Sair" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg>Sair</button>
+      <div class="mes" role="group" aria-label="Mês">
+        <button id="mesAnt" aria-label="Mês anterior">‹</button>
+        <span id="mesRot" class="num"></span>
+        <button id="mesProx" aria-label="Próximo mês">›</button>
+      </div>
+    </div>
+    <nav class="abas" role="tablist">
+      <button role="tab" data-aba="geral" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 4v3h6V4z"/></svg><span>Visão geral</span> <span class="cont"></span></button>
+      <button role="tab" data-aba="pagamentos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18M7 15h3"/></svg><span>Pagamentos</span></button>
+      <button role="tab" data-aba="membros"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5.6a3 3 0 0 1 0 5.8M17.5 19a5 5 0 0 0-2.4-4.3"/></svg><span>Membros</span></button>
+      <button role="tab" data-aba="grupos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M8 21h8M10.5 9v4l3.5-2z"/></svg><span>Grupos</span></button>
+      <button role="tab" data-aba="whatsapp"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9.5 9.5c.3 2 1.8 3.7 4 4.3"/></svg><span>WhatsApp</span></button>
+      <button role="tab" data-aba="mensagens"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span>Mensagens</span></button>
+      <button role="tab" data-aba="textos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M14 4v5h5M8.5 13h7M8.5 16.5h5"/></svg><span>Textos</span></button>
+      <button role="tab" data-aba="comunicado"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10zM17 9.5a3.5 3.5 0 0 1 0 5"/></svg><span>Comunicado</span></button>
+      <button role="tab" data-aba="ajustes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span>Ajustes</span></button>
+      <button role="tab" data-aba="atividade"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Atividade</span></button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="conteudo"><div class="vazio">Carregando…</div></main>
+
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+// ================= Utilidades =================
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const brl = (v) => (Number(v) < 0 ? '−R$ ' : 'R$ ') + Math.abs(Number(v || 0)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const brl0 = (v) => 'R$ ' + Math.round(Number(v || 0)).toLocaleString('pt-BR');
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const MES_C = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const isoData = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const compDe = (d) => isoData(d).slice(0, 7);
+const parseD = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d || 1); };
+const somarMes = (c, n) => { const [y, m] = c.split('-').map(Number); return compDe(new Date(y, m - 1 + n, 1)); };
+const diasEntre = (a, b) => Math.round((parseD(b) - parseD(a)) / 864e5);
+const dataBR = (s) => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : '';
+const rotMes = (c) => { const [y, m] = c.split('-').map(Number); return `${MESES[m - 1]} ${y}`; };
+const fone = (t) => { t = String(t || ''); const l = t.replace(/^55/, ''); return l.length >= 10 ? `(${l.slice(0, 2)}) ${l.slice(2, -4)}-${l.slice(-4)}` : t; };
+const ICON = {
+  check: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg>',
+  doc: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 1.5h5.5L12.5 4.5V14.5h-8.5z"/><path d="M6.5 8h4M6.5 11h4"/></svg>',
+  out: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6" cy="5" r="2.5"/><path d="M1.5 14c0-2.5 2-4.5 4.5-4.5S10.5 11.5 10.5 14M11 7.5h4"/></svg>',
+  add: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6" cy="5" r="2.5"/><path d="M1.5 14c0-2.5 2-4.5 4.5-4.5S10.5 11.5 10.5 14M13 5.5v4M11 7.5h4"/></svg>',
+  card: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5"/><path d="M1.5 6.5h13M4 10h3"/></svg>',
+  clock: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>',
+};
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), 2800);
+}
+async function copiar(texto) {
+  try { await navigator.clipboard.writeText(texto); toast('Pix copiado'); }
+  catch { abrirDialogo(`<h2>Pix copia e cola</h2><p class="dica">Selecione e copie o código abaixo.</p><textarea class="mono" rows="5" readonly onfocus="this.select()">${esc(texto)}</textarea><div class="rodape"><button class="btn" value="x">Fechar</button></div>`); }
+}
+
+// ================= Acesso aos dados (servidor real ou exemplo) =================
+let DEMO = false;
+async function api(metodo, caminho, corpo) {
+  if (DEMO) return demoApi(metodo, caminho, corpo);
+  const r = await fetch('api/' + caminho, { method: metodo, headers: corpo ? { 'Content-Type': 'application/json' } : {}, body: corpo ? JSON.stringify(corpo) : undefined, credentials: 'same-origin' });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { location.reload(); throw new Error('Sessão expirada'); } // volta para a tela de entrada
+  if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status);
+  return j;
+}
+
+// ================= Estado =================
+const est = { aba: 'geral', comunicados: [], atividade: [], atvOrigem: '', atvBusca: '', indicacoes: [], espera: [], textos: [], textosAbertos: new Set(), ordemPag: { col: null, dir: 1 }, cal: { base: null, mes: null, dia: null, cache: {} }, gruposAbertos: new Set(), comp: compDe(new Date()), filtro: 'todos', busca: '', ordem: { col: 'nome', dir: 1 }, dados: null, pagamentos: [], membros: [], servicos: [], mensagens: [], zap: null, zapGrupos: [], qr: null };
+try { const a = localStorage.getItem('gc-aba'); if (a) est.aba = a; } catch {}
+
+async function carregar() {
+  const [painel, pagamentos, membros, servicos, espera] = await Promise.all([
+    api('GET', 'painel?competencia=' + est.comp), api('GET', 'pagamentos?competencia=' + est.comp), api('GET', 'membros'), api('GET', 'servicos'),
+    api('GET', 'espera').catch(() => []),
+  ]);
+  if (!DEMO && painel.wa_caiu_desde && !est.conferindoZap) { // aviso vermelho: confere a conexão agora, pode já ter voltado
+    est.conferindoZap = true;
+    try { const z = await api('GET', 'whatsapp'); if (z.estado === 'open') { const p2 = await api('GET', 'painel?competencia=' + est.comp); painel.wa_caiu_desde = p2.wa_caiu_desde; } } catch {} finally { est.conferindoZap = false; }
+  }
+  Object.assign(est, { dados: painel, pagamentos, membros, servicos, espera: Array.isArray(espera) ? espera : [] });
+  if (est.aba === 'textos') est.textos = await api('GET', 'textos').catch(() => []);
+  if (est.aba === 'atividade') await carregarAtividade();
+  est.indicacoes = await api('GET', 'indicacoes').catch(() => []);
+  est.cal.cache = { [est.comp]: pagamentos };
+  if (est.cal.base !== est.comp) est.cal = { base: est.comp, mes: est.comp, dia: null, cache: est.cal.cache };
+  if (est.aba === 'mensagens') est.mensagens = await api('GET', 'mensagens');
+  if (est.aba === 'whatsapp') await carregarZap();
+  render();
+}
+async function carregarZap() {
+  est.zap = await api('GET', 'whatsapp').catch((e) => ({ estado: 'erro', erro: e.message }));
+  est.zapGrupos = est.zap.estado === 'open' ? await api('GET', 'whatsapp/grupos').catch(() => []) : [];
+}
+
+function statusDe(p) {
+  if (p.status === 'pendente' && p.vencimento < est.dados.hoje) return 'atrasado';
+  return p.status;
+}
+const ROT_STATUS = { pago: 'Pago', pendente: 'A vencer', atrasado: 'Atrasado', comprovante: 'Comprovante', isento: 'Isento' };
+const pill = (s) => `<span class="pill ${s}">${ROT_STATUS[s]}</span>`;
+
+// ================= Render =================
+function render() {
+  $('#mesRot').textContent = rotMes(est.comp);
+  document.querySelectorAll('nav.abas button').forEach((b) => b.setAttribute('aria-selected', b.dataset.aba === est.aba));
+  const a = est.dados.acoes;
+  const ajud = est.dados.papel === 'ajudante';
+  document.querySelectorAll('nav.abas button').forEach((b) => { b.hidden = ajud && ['grupos', 'whatsapp', 'mensagens', 'textos', 'atividade', 'comunicado', 'ajustes'].includes(b.dataset.aba); });
+  if (ajud && ['grupos', 'whatsapp', 'mensagens', 'textos', 'atividade', 'comunicado', 'ajustes'].includes(est.aba)) est.aba = 'geral';
+  const n = a.comprovantes.length + a.remover.length + a.adicionar.length + (a.solicitacoes || []).length + (a.chamados || []).length;
+  $('[data-aba="geral"] .cont').textContent = n ? String(n) : '';
+  const demo = DEMO ? `<div class="aviso-demo"><b>Exemplo</b><span>Estes dados são fictícios. No seu servidor, o painel mostra seus grupos e clientes reais.</span></div>` :
+    est.dados.modo_teste ? `<div class="aviso-demo"><b>Modo teste</b><span>O WhatsApp ainda não foi configurado: as mensagens ficam só registradas na aba Mensagens.</span></div>` :
+    (est.aba === 'pagamentos' && est.dados.pix_auto) ? `<div class="aviso-demo"><b>Pix automático ligado</b><span>Os pagamentos pelo Pix das cobranças são confirmados sozinhos (conferência a cada 20 segundos).</span></div>` : '';
+  const telas = { geral: telaGeral, pagamentos: telaPagamentos, membros: telaMembros, grupos: telaGrupos, whatsapp: telaWhatsapp, mensagens: telaMensagens, textos: telaTextos, comunicado: telaComunicado, ajustes: telaAjustes, atividade: telaAtividade };
+  const alertaWa = (!DEMO && est.dados.wa_caiu_desde) ? `<div class="aviso-demo" style="border-color:#c0392b"><b>WhatsApp desconectado</b><span>O bot está fora do ar desde ${new Date(est.dados.wa_caiu_desde).toLocaleString('pt-BR')}. Abra a aba WhatsApp e leia o QR code de novo. Enquanto isso, nenhuma cobrança ou código é enviado.</span></div>` : '';
+  $('#conteudo').innerHTML = alertaWa + demo + telas[est.aba]();
+  if (est.aba === 'geral' && est.dados.papel !== 'ajudante') desenharGrafico();
+  if (est.aba === 'comunicado') ligarComunicado();
+  if (est.aba === 'ajustes') ligarAjustes();
+  if (est.aba === 'textos') document.querySelectorAll('details.tcard').forEach(atualizarPrevia);
+}
+
+
+// No celular as tabelas viram cartões: cada célula recebe o nome da coluna (data-rot) para o CSS mostrar
+function rotularTabelas() {
+  document.querySelectorAll('.tabela table').forEach((t) => {
+    const rots = t.tHead && t.tHead.rows[0] ? [...t.tHead.rows[0].cells].map((th) => th.textContent.replace(/[▲▼↕]/g, '').trim()) : [];
+    for (const tb of t.tBodies) for (const tr of tb.rows) [...tr.cells].forEach((td, i) => { if (rots[i] && !td.hasAttribute('colspan') && td.dataset.rot !== rots[i]) td.dataset.rot = rots[i]; });
+  });
+}
+let rotularPendente = false;
+new MutationObserver(() => { if (rotularPendente) return; rotularPendente = true; requestAnimationFrame(() => { rotularPendente = false; rotularTabelas(); }); })
+  .observe(document.getElementById('conteudo') || document.body, { childList: true, subtree: true });
+
+// ---------- Calendário (Visão geral) ----------
+const DIAS_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const SEM_LONGO = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+const diasNoMes = (c) => { const [y, m] = c.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).getUTCDate(); };
+const isoDia = (c, d) => `${c}-${String(Math.min(d, diasNoMes(c))).padStart(2, '0')}`;
+const diaSemana = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
+
+function eventosDoMes(mes, pagamentos) {
+  const hoje = est.dados.hoje, ev = {};
+  const add = (iso, e) => { (ev[iso] = ev[iso] || []).push(e); };
+  const porMembro = new Map(pagamentos.map((p) => [p.membro_id, p]));
+  const mesAtualReal = hoje.slice(0, 7);
+  for (const m of est.membros.filter((x) => x.ativo !== 0)) {
+    const p = porMembro.get(m.id);
+    if (p) add(p.vencimento, { tipo: 'pag', nome: m.nome, servico: (est.servicos.find((x) => x.id === m.servico_id) || {}).nome || '', valor: p.valor, st: statusDe(p), pago_em: p.pago_em, atraso: p.vencimento < hoje && p.status === 'pendente' ? diasEntre(p.vencimento, hoje) : 0 });
+    else if (mes >= mesAtualReal) add(isoDia(mes, m.dia_vencimento), { tipo: 'pag', nome: m.nome, servico: (est.servicos.find((x) => x.id === m.servico_id) || {}).nome || '', valor: m.valor, st: 'previsto' });
+  }
+  for (const sv of est.dados.servicos) add(isoDia(mes, sv.dia_cobranca), { tipo: 'cartao', servico: sv.nome, valor: sv.custo });
+  return ev;
+}
+
+function widgetCalendario() {
+  const mes = est.cal.mes, hoje = est.dados.hoje;
+  const pagamentos = est.cal.cache[mes];
+  if (!pagamentos) return `<section class="bloco" id="calWidget"><div class="bloco-top"><h2>Calendário</h2></div><div class="vazio">Carregando…</div></section>`;
+  const ev = eventosDoMes(mes, pagamentos);
+  const todos = Object.values(ev).flat().filter((e) => e.tipo === 'pag');
+  const cont = (f) => todos.filter(f).length, soma = (f) => todos.filter(f).reduce((t, e) => t + Number(e.valor), 0);
+  const nPago = cont((e) => e.st === 'pago'), nAtr = cont((e) => e.st === 'atrasado'), nAb = cont((e) => ['pendente', 'comprovante', 'previsto'].includes(e.st));
+  const resumo = `<p class="cal-resumo">${todos.length} vencimento${todos.length === 1 ? '' : 's'} · <b class="bom">${nPago} pago${nPago === 1 ? '' : 's'}</b> · ${nAb} em aberto${nAtr ? ` · <b class="neg">${nAtr} atrasado${nAtr === 1 ? '' : 's'}</b>` : ''}</p>`;
+  const primeiro = diaSemana(mes + '-01'), total = diasNoMes(mes);
+  let celulas = DIAS_SEM.map((d) => `<div class="cal-sem" aria-hidden="true">${d}</div>`).join('');
+  for (let i = 0; i < primeiro; i++) celulas += '<div class="cal-vazio"></div>';
+  for (let d = 1; d <= total; d++) {
+    const iso = `${mes}-${String(d).padStart(2, '0')}`, es = ev[iso] || [], pags = es.filter((e) => e.tipo === 'pag');
+    const n = (st) => pags.filter((e) => st.includes(e.st)).length;
+    const pontos = [['atrasado', n(['atrasado'])], ['comprovante', n(['comprovante'])], ['pendente', n(['pendente', 'previsto'])], ['pago', n(['pago', 'isento'])]].filter(([, q]) => q).map(([c, q]) => `<i class="pt ${c}" title="${q}"></i>`).join('');
+    const cartao = es.some((e) => e.tipo === 'cartao');
+    const rot = `${d} de ${MESES[+mes.slice(5) - 1]}: ${pags.length} vencimento(s)${cartao ? ', cobrança do cartão' : ''}`;
+    celulas += `<button type="button" class="cal-dia${iso === hoje ? ' hoje' : ''}${est.cal.dia === iso ? ' sel' : ''}${es.length ? ' tem' : ''}" data-cal-dia="${iso}" aria-label="${rot}" aria-pressed="${est.cal.dia === iso}"><span class="n">${d}</span><span class="pts">${pontos}</span>${cartao ? '<span class="cartao-tag" title="Cobrança do cartão">▣</span>' : ''}${pags.length ? `<span class="qtd">${pags.length}</span>` : ''}</button>`;
+  }
+  let detalhe = '<p class="dica">Toque num dia para ver os vencimentos.</p>';
+  if (est.cal.dia && est.cal.dia.startsWith(mes)) {
+    const iso = est.cal.dia, es = ev[iso] || [], d = +iso.slice(8);
+    const ordem = { atrasado: 0, comprovante: 1, pendente: 2, previsto: 3, pago: 4, isento: 5 };
+    const itens = es.slice().sort((a, b) => (a.tipo === 'cartao' ? -1 : 0) - (b.tipo === 'cartao' ? -1 : 0) || (ordem[a.st] ?? 9) - (ordem[b.st] ?? 9) || String(a.nome).localeCompare(String(b.nome), 'pt-BR')).map((e) => e.tipo === 'cartao'
+      ? `<li class="cal-item"><span><span class="cal-ic" aria-hidden="true">▣</span>Cartão: ${esc(e.servico)}</span><b class="num">${brl(e.valor)}</b></li>`
+      : `<li class="cal-item"><span>${esc(e.nome)} <span class="sec">${brl(e.valor)}</span></span>${e.st === 'previsto' ? '<span class="pill pendente">Previsto</span>' : pill(e.st)}</li>`).join('');
+    detalhe = `<div class="cal-detalhe"><h3>${SEM_LONGO[diaSemana(iso)].split('-')[0]}, ${d}${iso === hoje ? ' (hoje)' : ''}</h3><ul class="cal-lista">${itens || '<li class="gvazio">Nada neste dia.</li>'}</ul></div>`;
+  }
+  return `<section class="bloco" id="calWidget"><div class="bloco-top"><h2>Calendário de ${rotMes(mes)}</h2>
+      <div class="cal-nav"><button class="btn peq" data-cal-nav="-1" aria-label="Mês anterior">‹</button><button class="btn peq" data-cal-nav="0">Hoje</button><button class="btn peq" data-cal-nav="1" aria-label="Próximo mês">›</button></div></div>
+    ${resumo}<div class="cal-grade" role="group" aria-label="Dias do mês">${celulas}</div>
+    <div class="cal-legenda"><span><i class="pt atrasado"></i>Atrasado</span><span><i class="pt comprovante"></i>Comprovante</span><span><i class="pt pendente"></i>A vencer</span><span><i class="pt pago"></i>Pago</span><span><b class="cartao-tag">▣</b>Cartão</span></div>
+    ${detalhe}</section>`;
+}
+function redesenharCal() { const el = document.getElementById('calWidget'); if (el) el.outerHTML = widgetCalendario(); }
+async function calIr(dir) {
+  const novo = dir === '0' ? est.dados.hoje.slice(0, 7) : somarMes(est.cal.mes, +dir);
+  est.cal.mes = novo; est.cal.dia = dir === '0' ? est.dados.hoje : null;
+  if (!est.cal.cache[novo]) { redesenharCal(); try { est.cal.cache[novo] = await api('GET', 'pagamentos?competencia=' + novo); } catch { est.cal.cache[novo] = []; } }
+  redesenharCal();
+}
+
+function telaGeral() {
+  const d = est.dados, r = d.resumo, a = d.acoes;
+  const pct = r.previsto ? Math.round((r.recebido / r.previsto) * 100) : 0;
+  const atrasoTotal = a.atrasados.filter((p) => p.competencia <= est.comp).reduce((s, p) => s + p.valor, 0);
+  const margem = r.previsto ? Math.round((r.lucro_previsto / r.previsto) * 100) : 0;
+  const ajud = d.papel === 'ajudante';
+  const kpis = ajud ? '' : `
+  <section class="kpis">
+    <div class="kpi destaque"><span class="rot">Lucro do mês</span><span class="val ${r.lucro < 0 ? 'neg' : ''}">${brl(r.lucro)}</span><span class="sub">Previsto ${brl(r.lucro_previsto)} · margem ${margem}%</span></div>
+    <div class="kpi"><span class="rot">Recebido</span><span class="val">${brl(r.recebido)}</span><span class="sub">de ${brl(r.previsto)} · ${r.pagos} de ${r.total} pagos</span><div class="barra" role="img" aria-label="${pct}% recebido"><i style="width:${pct}%"></i></div></div>
+    <div class="kpi"><span class="rot">Custo das assinaturas</span><span class="val">${brl(r.custo)}</span><span class="sub">${d.servicos.length} grupos ativos</span></div>
+    <div class="kpi"><span class="rot">Em atraso</span><span class="val ${a.atrasados.length ? 'neg' : ''}">${brl(atrasoTotal)}</span><span class="sub">${a.atrasados.length} ${a.atrasados.length === 1 ? 'cliente' : 'clientes'}${a.remover.length ? ` · ${a.remover.length} para remover` : ''}</span></div>
+  </section>`;
+
+  const itens = [];
+  for (const p of a.comprovantes) itens.push(`<div class="acao"><span class="ic warn">${ICON.doc}</span><div><div class="t">${esc(p.nome)} mandou comprovante</div><div class="d">${esc(p.servico)} · ${brl(p.valor)} · venc. ${dataBR(p.vencimento)}</div></div><div class="btns">${p.comprovante_arquivo ? `<a class="btn peq" href="comprovantes/${encodeURIComponent(p.comprovante_arquivo)}" target="_blank" rel="noopener">Ver</a>` : ''}<button class="btn peq pri" data-confirmar="${p.id}">Confirmar</button></div></div>`);
+  for (const p of a.remover) itens.push(`<div class="acao"><span class="ic bad">${ICON.out}</span><div><div class="t">Remover ${esc(p.nome)}</div><div class="d">${esc(p.servico)} · ${p.dias_atraso} dias de atraso · ${brl(p.valor)}</div></div><div class="btns">${d.papel === 'ajudante' ? '' : `<button class="btn peq" data-prazo="${p.id}">Dar prazo</button>`}<button class="btn peq" data-cobrar="${p.id}">Cobrar de novo</button>${podeAuto(servicoPorNome(p.servico)) ? `<button class="btn peq pri" data-sync-grupo="${p.membro_id}" data-acao="remove">Remover agora</button>` : ''}<button class="btn peq" data-grupo="${p.membro_id}" data-val="0">Já removi</button></div></div>`);
+  for (const m of a.adicionar) itens.push(`<div class="acao"><span class="ic good">${ICON.add}</span><div><div class="t">Adicionar ${esc(m.nome)}</div><div class="d">${esc(m.servico)} · pagamento em dia</div></div><div class="btns">${podeAuto(servicoPorNome(m.servico)) ? `<button class="btn peq pri" data-sync-grupo="${m.membro_id}" data-acao="add">Adicionar agora</button>` : ''}<button class="btn peq" data-grupo="${m.membro_id}" data-val="1">Já adicionei</button></div></div>`);
+  for (const s of a.renovacoes) itens.push(`<div class="acao"><span class="ic info">${ICON.card}</span><div><div class="t">${esc(s.nome)} renova ${s.dias === 0 ? 'hoje' : s.dias === 1 ? 'amanhã' : `em ${s.dias} dias`}</div><div class="d">${dataBR(s.data)} · ${brl(s.custo_mensal)} no cartão</div></div><div class="btns"></div></div>`);
+  for (const x of (a.chamados || [])) itens.push(`<div class="acao"><span class="ic warn">${ICON.doc}</span><div><div class="t">${esc(x.nome)} pediu ajuda</div><div class="d">${esc(x.servico)} · ${esc(x.rotulo || x.categoria)}${x.texto ? ': ' + esc(x.texto) : ''}</div></div><div class="btns"><button class="btn peq pri" data-resolver-chamado="${x.id}">Resolvido</button></div></div>`);
+  for (const x of (a.solicitacoes || [])) itens.push(`<div class="acao"><span class="ic info">${ICON.doc}</span><div><div class="t">${esc(x.nome)} pediu ${x.tipo === 'pausa' ? `pausa de ${x.meses} ${x.meses === 1 ? 'mês' : 'meses'}` : 'cancelamento'}</div><div class="d">${esc(x.servico)}${x.motivo ? ' · ' + esc(x.motivo) : ''}</div></div><div class="btns"><button class="btn peq" data-recusar-sol="${x.id}">Recusar</button><button class="btn peq pri" data-aprovar-sol="${x.id}">Aprovar</button></div></div>`);
+  const outros = a.atrasados.filter((p) => !a.remover.some((x) => x.id === p.id) && p.status === 'pendente');
+  for (const p of outros) itens.push(`<div class="acao"><span class="ic warn">${ICON.clock}</span><div><div class="t">${esc(p.nome)} está atrasado</div><div class="d">${esc(p.servico)} · ${p.dias_atraso} ${p.dias_atraso === 1 ? 'dia' : 'dias'} · ${brl(p.valor)}${p.prorrogado_ate ? ` · <b>prazo até ${dataBR(p.prorrogado_ate)}</b>` : ''}</div></div><div class="btns">${d.papel === 'ajudante' ? '' : `<button class="btn peq" data-prazo="${p.id}">${p.prorrogado_ate ? 'Mudar prazo' : 'Dar prazo'}</button>`}<button class="btn peq" data-cobrar="${p.id}">Cobrar agora</button><button class="btn peq pri" data-confirmar="${p.id}">Recebi</button></div></div>`);
+
+  const acoes = `<section class="bloco"><div class="bloco-top"><h2>O que fazer agora</h2><span class="dica">Atualizado hoje, ${dataBR(d.hoje)}</span></div>
+    <div class="acoes">${itens.join('') || '<div class="vazio">Nada pendente. Todos em dia.</div>'}</div></section>`;
+
+  if (ajud) return acoes;
+
+  const grafico = `<section class="bloco"><div class="bloco-top"><h2>Receita e custo</h2><div class="legenda"><span><i style="background:var(--s1)"></i>Recebido</span><span><i style="background:var(--s2)"></i>Custo</span></div></div>
+    <div class="grafico" id="grafico"></div><p class="dica" id="graficoResumo"></p>${DEMO ? '' : `<p class="dica"><button class="link-btn exporta" type="button" data-resumo-mes>Ver o resumo do mês passado</button> · <a class="exporta" href="api/exportar/financeiro.csv" download>Baixar os últimos 12 meses (CSV)</a></p>`}</section>`;
+
+  const linhas = d.servicos.map((s) => {
+    const ocup = Array.from({ length: Math.max(s.vagas, s.ocupadas) }, (_, i) => `<i class="${i < s.ocupadas ? 'on' : ''}"></i>`).join('');
+    return `<tr><td><b>${esc(s.nome)}</b><span class="sec">renova ${dataBR(s.renovacao.data)}</span></td>
+      <td><div class="ocup" role="img" aria-label="${s.ocupadas} de ${s.vagas} vagas">${ocup}</div><span class="sec">${s.ocupadas}/${s.vagas} vagas${s.ocupadas < s.vagas ? ` · ${s.vagas - s.ocupadas} livre${s.vagas - s.ocupadas > 1 ? 's' : ''}` : ''}</span></td>
+      <td class="v">${brl(s.recebido)}<span class="sec">de ${brl(s.previsto)}</span></td><td class="v">${brl(s.custo)}</td>
+      <td class="v"><b class="${s.lucro_previsto < 0 ? 'neg' : ''}">${brl(s.lucro_previsto)}</b></td><td>${situacaoGrupo(s.id)}</td></tr>`;
+  }).join('');
+  const tabela = `<section class="bloco"><div class="bloco-top"><h2>Por grupo</h2><span class="dica">Lucro previsto = cotas do mês − custo da assinatura</span></div>
+    <div class="tabela"><table><thead><tr><th>Grupo</th><th>Vagas</th><th class="v">Recebido</th><th class="v">Custo</th><th class="v">Lucro previsto</th><th>Situação</th></tr></thead><tbody>${linhas || '<tr><td colspan="6"><div class="vazio">Cadastre seu primeiro grupo na aba Grupos.</div></td></tr>'}</tbody></table></div></section>`;
+
+  return kpis + `<div class="duas">${acoes}<div class="coluna">${grafico}${widgetCalendario()}</div></div>` + tabela + blocoSaude();
+}
+
+// Situação de um grupo (texto + cor, nunca só a cor)
+function situacaoGrupo(id) {
+  const ind = est.dados.indicadores; if (!ind) return '';
+  const g = ind.grupos.find((x) => x.id === id); if (!g) return '';
+  if (g.estado === 'prejuizo_lotado') return `<span class="pill st-prej">Prejuízo mesmo lotado</span><span class="sec">lotado: ${brl(g.lucro_lotado)} · reveja o preço</span>`;
+  if (g.estado === 'prejuizo') return `<span class="pill st-prej">No prejuízo</span><span class="sec">${g.livres} vaga${g.livres > 1 ? 's' : ''} livre${g.livres > 1 ? 's' : ''} · lotado: ${brl(g.lucro_lotado)}</span>`;
+  if (g.estado === 'vagas') return `<span class="pill st-vagas">Vaga parada</span><span class="sec">${brl(g.parado)}/mês deixando de entrar</span>`;
+  return '<span class="pill st-ok">Lotado e no lucro</span>';
+}
+
+function blocoSaude() {
+  const ind = est.dados.indicadores; if (!ind) return '';
+  const mesNome = (c) => { const [a, m] = c.split('-'); return `${['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][Number(m) - 1]}/${a.slice(2)}`; };
+  const p = (v) => (v == null ? '—' : `${String(v).replace('.', ',')}%`);
+  const inad = ind.inadimplencia, perm = ind.permanencia;
+  const prej = ind.grupos.filter((g) => g.estado === 'prejuizo' || g.estado === 'prejuizo_lotado');
+  const cards = `<div class="kpis saude">
+    <div class="kpi"><span class="rot">Inadimplência (90 dias)</span><span class="val ${inad.pct > 10 ? 'neg' : ''}">${p(inad.pct)}</span><span class="sub">${inad.vencido ? `${brl(inad.aberto)} sem pagar de ${brl(inad.vencido)} que venceu` : 'Nada venceu nos últimos 90 dias'}</span></div>
+    <div class="kpi"><span class="rot">Saídas por mês</span><span class="val">${p(ind.churn_3m_pct)}</span><span class="sub">média dos últimos 3 meses${perm.meses != null ? ` · quem sai fica ${String(perm.meses).replace('.', ',')} ${perm.meses === 1 ? 'mês' : 'meses'} em média` : ''}</span></div>
+    <div class="kpi"><span class="rot">Vagas paradas</span><span class="val">${ind.vagas_livres}</span><span class="sub">${ind.vagas_livres ? `${brl(ind.parado)} por mês deixando de entrar` : 'Todos os grupos lotados'}</span></div>
+    <div class="kpi"><span class="rot">Grupos no prejuízo</span><span class="val ${prej.length ? 'neg' : ''}">${prej.length}</span><span class="sub">${prej.length ? prej.map((g) => esc(g.nome)).join(', ') : 'Nenhum este mês'}</span></div>
+  </div>`;
+  const linhas = ind.movimento.slice().reverse().map((x) => `<tr><td>${mesNome(x.competencia)}</td><td class="v">${x.base}</td><td class="v">${x.entradas}</td>
+    <td class="v">${x.saidas}${x.saidas ? `<span class="sec">${x.cancelou} cancel. · ${x.removido} removido${x.removido === 1 ? '' : 's'}</span>` : ''}</td>
+    <td class="v">${x.desistiu}</td><td class="v">${p(x.churn_pct)}</td></tr>`).join('');
+  const nota = ind.sem_data_saida ? ` · ${ind.sem_data_saida} saída${ind.sem_data_saida > 1 ? 's' : ''} antiga${ind.sem_data_saida > 1 ? 's' : ''} sem data não entra${ind.sem_data_saida > 1 ? 'm' : ''} na conta` : '';
+  return `<section class="bloco"><div class="bloco-top"><h2>Saúde do negócio</h2><span class="dica">${ind.ativos} ${ind.ativos === 1 ? 'vaga paga' : 'vagas pagas'} por ${ind.pessoas} ${ind.pessoas === 1 ? 'pessoa' : 'pessoas'}</span></div>
+    ${cards}
+    <div class="tabela"><table><caption class="dica" style="text-align:left;caption-side:bottom;padding-top:8px">Taxa de saída = saíram ÷ clientes no início do mês. Desistiram = escolheram um plano pela página e não pagaram${nota}.</caption>
+    <thead><tr><th>Mês</th><th class="v">Clientes no início</th><th class="v">Entraram</th><th class="v">Saíram</th><th class="v">Desistiram</th><th class="v">Taxa de saída</th></tr></thead><tbody>${linhas}</tbody></table></div></section>`;
+}
+
+function desenharGrafico() {
+  const el = $('#grafico'); if (!el) return;
+  const h = est.dados.historico;
+  const W = 520, H = 230, mL = 46, mR = 8, mT = 10, mB = 26;
+  const max = Math.max(1, ...h.map((x) => Math.max(x.recebido, x.custo)));
+  const passo = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find((p) => max / p <= 5) || 10000;
+  const topo = Math.ceil(max / passo) * passo;
+  const y = (v) => mT + (H - mT - mB) * (1 - v / topo);
+  const larg = (W - mL - mR) / h.length;
+  const bw = Math.min(26, (larg - 18) / 2);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Recebido e custo nos últimos 6 meses">`;
+  for (let v = 0; v <= topo; v += passo) svg += `<line class="${v ? 'grade' : 'zero'}" x1="${mL}" x2="${W - mR}" y1="${y(v)}" y2="${y(v)}"/><text x="${mL - 6}" y="${y(v) + 4}" text-anchor="end">${brl0(v).replace('R$ ', '')}</text>`;
+  const barra = (x, v, cor) => {
+    if (v <= 0) return '';
+    const yt = y(v), alt = y(0) - yt, r = Math.min(4, alt);
+    return `<path fill="${cor}" d="M${x},${y(0)} V${yt + r} Q${x},${yt} ${x + r},${yt} H${x + bw - r} Q${x + bw},${yt} ${x + bw},${yt + r} V${y(0)} Z"/>`;
+  };
+  h.forEach((m, i) => {
+    const cx = mL + larg * i + larg / 2;
+    svg += `<rect class="alvo" data-i="${i}" x="${mL + larg * i + 2}" y="${mT}" width="${larg - 4}" height="${H - mT - mB}" rx="6"/>`;
+    svg += barra(cx - bw - 1, m.recebido, 'var(--s1)') + barra(cx + 1, m.custo, 'var(--s2)');
+    const [yy, mm] = m.competencia.split('-').map(Number);
+    svg += `<text x="${cx}" y="${H - 8}" text-anchor="middle" style="${m.competencia === est.comp ? 'fill:var(--fg);font-weight:600' : ''}">${MES_C[mm - 1]}</text>`;
+  });
+  el.innerHTML = svg + '</svg><div class="tip" hidden></div>';
+  const tip = $('.tip', el);
+  const mostrar = (i) => {
+    const m = h[i]; const [yy, mm] = m.competencia.split('-').map(Number);
+    el.querySelectorAll('.alvo').forEach((a) => a.classList.toggle('ativo', +a.dataset.i === i));
+    tip.innerHTML = `<b>${MESES[mm - 1]} ${yy}</b><div class="lin"><span>Recebido</span><span>${brl(m.recebido)}</span></div><div class="lin"><span>Custo</span><span>${brl(m.custo)}</span></div><div class="lin"><span>Lucro</span><span>${brl(m.lucro)}</span></div>`;
+    const box = el.getBoundingClientRect(), k = box.width / W;
+    let left = (mL + larg * i + larg / 2) * k; left = Math.max(80, Math.min(box.width - 80, left));
+    tip.style.left = left + 'px'; tip.style.top = y(Math.max(m.recebido, m.custo)) * k - 8 + 'px'; tip.hidden = false;
+  };
+  el.querySelectorAll('.alvo').forEach((a) => { a.addEventListener('mouseenter', () => mostrar(+a.dataset.i)); a.addEventListener('click', () => mostrar(+a.dataset.i)); });
+  el.addEventListener('mouseleave', () => { tip.hidden = true; el.querySelectorAll('.alvo').forEach((a) => a.classList.remove('ativo')); });
+  const tot = h.reduce((s, m) => s + m.lucro, 0);
+  $('#graficoResumo').textContent = `Lucro somado nos 6 meses: ${brl(tot)}. Toque em um mês para ver os valores.`;
+}
+
+function telaPagamentos() {
+  const lista = est.pagamentos.map((p) => ({ ...p, st: statusDe(p) }));
+  const cont = (s) => lista.filter((p) => s === 'todos' || p.st === s).length;
+  const f = est.filtro, b = est.busca.toLowerCase();
+  const vis = lista.filter((p) => (f === 'todos' || p.st === f) && (!b || (p.nome + ' ' + p.servico).toLowerCase().includes(b)));
+  const chips = ['todos', 'atrasado', 'comprovante', 'pendente', 'pago', 'isento'].map((s) =>
+    `<button class="chip" data-filtro="${s}" aria-pressed="${f === s}">${s === 'todos' ? 'Todos' : ROT_STATUS[s]} ${cont(s)}</button>`).join('');
+  const { col: cp, dir: dp } = est.ordemPag;
+  if (cp) {
+    const prio = { atrasado: 0, comprovante: 1, pendente: 2, pago: 3, isento: 4 };
+    const ch = { nome: (p) => p.nome, situacao: (p) => prio[p.st], vence: (p) => p.vencimento, valor: (p) => Number(p.valor) }[cp];
+    vis.sort((a, b) => { const x = ch(a), y = ch(b); const r = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'pt-BR', { sensitivity: 'base' }); return (r || a.nome.localeCompare(b.nome, 'pt-BR')) * dp; });
+  }
+  const cabP = (c, rotulo, cls) => `<th class="${cls || ''}" aria-sort="${cp === c ? (dp === 1 ? 'ascending' : 'descending') : 'none'}"><button class="ordena" data-ordenar-pag="${c}" title="Ordenar por ${rotulo.toLowerCase()}">${rotulo}<span class="seta" aria-hidden="true">${cp === c ? (dp === 1 ? '▲' : '▼') : '↕'}</span></button></th>`;
+  const linhas = vis.map((p) => {
+    const acts = [];
+    if (p.comprovante_arquivo) acts.push(`<a class="btn peq" href="comprovantes/${encodeURIComponent(p.comprovante_arquivo)}" target="_blank" rel="noopener">Comprovante</a>`);
+    if (p.st !== 'pago' && p.st !== 'isento') acts.push(`<button class="btn peq" data-pix="${p.id}">Pix</button>`, `<button class="btn peq" data-cobrar="${p.id}">Cobrar</button>`, `<button class="btn peq pri" data-confirmar="${p.id}">Confirmar</button>`);
+    acts.push(`<button class="btn peq" data-mais="${p.id}" aria-label="Mais opções">···</button>`);
+    return `<tr><td><b>${esc(p.nome)}</b><span class="sec">${esc(p.servico)}</span></td><td>${pill(p.st)}${p.pago_em ? `<span class="sec">em ${dataBR(p.pago_em.slice(0, 10))}</span>` : ''}</td>
+      <td class="v">${dataBR(p.vencimento)}</td><td class="v">${brl(p.valor)}</td><td class="acts">${acts.join('')}</td></tr>`;
+  }).join('');
+  return `<section class="bloco"><div class="bloco-top"><h2>Mensalidades de ${rotMes(est.comp)}</h2><input class="busca" id="busca" type="search" placeholder="Buscar nome ou grupo" value="${esc(est.busca)}">${DEMO || est.dados.papel === 'ajudante' ? '' : `<a class="btn peq" href="api/exportar/pagamentos.csv?competencia=${est.comp}" download>Exportar CSV</a>`}</div>
+    <div class="filtros">${chips}</div>
+    <div class="tabela"><table><thead><tr>${cabP('nome', 'Cliente')}${cabP('situacao', 'Situação')}${cabP('vence', 'Vence', 'v')}${cabP('valor', 'Valor', 'v')}<th></th></tr></thead><tbody>${linhas || '<tr><td colspan="5"><div class="vazio">Nenhuma mensalidade neste filtro.</div></td></tr>'}</tbody></table></div>
+    <p class="dica">Confirmar envia ao cliente a mensagem de pagamento confirmado. Cobrar envia agora o lembrete ou a cobrança de atraso com o Pix.</p></section>`;
+}
+
+function secaoIndicacoes() {
+  if (DEMO || !est.dados.indicacao_pct || !est.indicacoes.length) return '';
+  const ROT = { aguardando: 'Aguardando o 1º pagamento', ganha: 'Desconto garantido (aplica na próxima mensalidade)', aplicada: 'Desconto aplicado', cancelada: 'Cancelada' };
+  return `<section class="bloco"><div class="bloco-top"><h2>Indicações</h2></div><p class="dica">Quem indica ganha ${est.dados.indicacao_pct}% de desconto em uma mensalidade, depois que o amigo paga a primeira.</p>
+    <ul class="glista">${est.indicacoes.map((i) => `<li class="gm"><span class="gm-nome">${esc(i.indicador)} indicou ${esc(i.indicado)}<span class="sec">${ROT[i.status] || esc(i.status)}${i.desconto ? ' · ' + brl(i.desconto) : ''}</span></span></li>`).join('')}</ul></section>`;
+}
+const servicoPorId = (id) => (est.dados.servicos || []).find((x) => x.id === id) || {};
+const servicoPorNome = (nome) => (est.dados.servicos || []).find((x) => x.nome === nome) || {};
+const podeAuto = (sv) => !DEMO && est.dados.auto_grupos && !!sv.grupo_jid;
+function telaMembros() {
+  const b = est.busca.toLowerCase();
+  const vis = est.membros.filter((m) => !b || (m.nome + ' ' + m.servico + ' ' + m.telefone).toLowerCase().includes(b));
+  const { col, dir } = est.ordem;
+  const chave = { nome: (m) => m.nome, grupo: (m) => m.servico, valor: (m) => Number(m.valor), vence: (m) => Number(m.dia_vencimento), acesso: (m) => (m.no_grupo ? 1 : 0) }[col] || ((m) => m.nome);
+  vis.sort((a, b) => {
+    const x = chave(a), y = chave(b);
+    const r = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'pt-BR', { sensitivity: 'base' });
+    return (r || String(a.nome).localeCompare(String(b.nome), 'pt-BR', { sensitivity: 'base' })) * dir;
+  });
+  const cab = (c, rotulo, cls) => `<th class="${cls || ''}" aria-sort="${col === c ? (dir === 1 ? 'ascending' : 'descending') : 'none'}"><button class="ordena" data-ordenar="${c}" title="Ordenar por ${rotulo.toLowerCase()}">${rotulo}<span class="seta" aria-hidden="true">${col === c ? (dir === 1 ? '▲' : '▼') : '↕'}</span></button></th>`;
+  const linhas = vis.map((m) => `<tr><td><b>${esc(m.nome)}</b><span class="sec num">${fone(m.telefone)}</span></td><td>${esc(m.servico)}</td>
+    <td class="v">${brl(m.valor)}</td><td class="v">dia ${m.dia_vencimento}</td>
+    <td><div class="check"><button class="toggle" role="switch" aria-checked="${!!m.no_grupo}" data-grupo="${m.id}" data-val="${m.no_grupo ? 0 : 1}" aria-label="No grupo"></button><span class="dica">${m.no_grupo ? 'No grupo' : 'Fora'}</span></div>${m.aguarda_pagamento ? '<span class="sec">Aguardando 1º pagamento</span>' : ''}${m.convite_enviado_em ? `<span class="sec">Convite enviado em ${dataBR(m.convite_enviado_em.slice(0, 10))}</span>` : ''}${m.encerra_em ? `<span class="sec">Cancela em ${dataBR(m.encerra_em)}</span>` : (m.pausado_ate && m.pausado_ate >= est.dados.hoje.slice(0, 7)) ? `<span class="sec">Pausa até ${rotMes(m.pausado_ate)}</span>` : ''}</td>
+    <td class="acts">${(() => { const sv = servicoPorId(m.servico_id); return `${podeAuto(sv) ? `<button class="btn peq" data-sync-grupo="${m.id}" data-acao="${m.no_grupo ? 'remove' : 'add'}">${m.no_grupo ? 'Remover do grupo' : 'Adicionar ao grupo'}</button>` : ''}${sv.link_convite && !DEMO ? `<button class="btn peq" data-convite="${m.id}">${m.convite_enviado_em ? 'Reenviar convite' : 'Enviar convite'}</button>` : ''}`; })()}<button class="btn peq" data-editar-membro="${m.id}">Editar</button></td></tr>`).join('');
+  return `<section class="bloco"><div class="bloco-top"><h2>Membros</h2><input class="busca" id="busca" type="search" placeholder="Buscar" value="${esc(est.busca)}">${DEMO || est.dados.papel === 'ajudante' ? '' : `<a class="btn peq" href="api/exportar/membros.csv" download>Exportar CSV</a>`}${DEMO || est.dados.papel === 'ajudante' ? '' : '<button class="btn peq" data-importar-csv>Importar CSV</button>'}<button class="btn pri" data-novo-membro ${est.servicos.length ? '' : 'disabled'}>Novo membro</button></div>
+    <div class="tabela"><table><thead><tr>${cab('nome', 'Nome')}${cab('grupo', 'Grupo')}${cab('valor', 'Mensalidade', 'v')}${cab('vence', 'Vence', 'v')}${cab('acesso', 'Acesso')}<th></th></tr></thead><tbody>${linhas || `<tr><td colspan="6"><div class="vazio">${est.servicos.length ? 'Nenhum membro cadastrado.' : 'Cadastre um grupo primeiro, na aba Grupos.'}</div></td></tr>`}</tbody></table></div></section>${secaoIndicacoes()}`;
+}
+
+
+
+// ---------- Atividade (registro de ações) ----------
+async function carregarAtividade() {
+  const qs = new URLSearchParams(); if (est.atvOrigem) qs.set('origem', est.atvOrigem); if (est.atvBusca) qs.set('q', est.atvBusca);
+  est.atividade = await api('GET', 'atividade?' + qs).catch(() => []);
+}
+const ORIGEM_ATV = { painel: 'Painel', bot: 'Bot', whatsapp: 'WhatsApp do dono', cliente: 'Cliente', ajudante: 'Ajudante' };
+function telaAtividade() {
+  if (DEMO) return `<section class="bloco"><div class="bloco-top"><h2>Atividade</h2></div><div class="vazio">Disponível no painel do seu servidor.</div></section>`;
+  const filtros = [['', 'Tudo'], ['painel', 'Painel'], ['bot', 'Bot'], ['whatsapp', 'WhatsApp do dono'], ['cliente', 'Clientes'], ['ajudante', 'Ajudante']]
+    .map(([v, r]) => `<button class="chip" data-atv-origem="${v}" aria-pressed="${est.atvOrigem === v}">${r}</button>`).join('');
+  const linhas = est.atividade.map((a) => {
+    const [dia, hora] = String(a.quando).split(' ');
+    return `<li class="atv"><span class="atv-q">${dataBR(dia)} ${esc((hora || '').slice(0, 5))}</span><span class="atv-o atv-${a.origem}">${ORIGEM_ATV[a.origem] || esc(a.origem)}</span><span class="atv-t">${esc(a.texto)}</span></li>`;
+  }).join('');
+  return `<section class="bloco"><div class="bloco-top"><h2>Atividade</h2></div>
+    <p class="dica">O que foi feito no painel, pelo bot, por comandos seus no WhatsApp e pelos clientes. Guarda os últimos 90 dias. Senhas nunca aparecem aqui.</p>
+    <div class="filtros">${filtros}<input class="busca" id="atvBusca" type="search" placeholder="Buscar" value="${esc(est.atvBusca)}"></div>
+    <ul class="atvlista">${linhas || '<li class="gvazio">Nada registrado ainda.</li>'}</ul></section>`;
+}
+
+// ---------- Reajuste em massa ----------
+function formReajuste(s) {
+  const comp = est.dados.competencia;
+  const meses = [0, 1, 2, 3, 4, 5, 6].map((i) => { const c = somarMesJS(est.dados.hoje.slice(0, 7), i); return `<option value="${c}" ${i === 1 ? 'selected' : ''}>${rotMes(c)}${i === 0 ? ' (este mês)' : ''}</option>`; }).join('');
+  const d = abrirDialogo(`<h2>Reajustar mensalidades: ${esc(s.nome)}</h2>
+    <p class="dica">Vale para todos os membros do grupo. Mensalidades já pagas não mudam; as em aberto a partir do mês escolhido passam para o valor novo.</p>
+    <div class="campo"><label for="modo">Como reajustar</label><select id="modo"><option value="percentual">Aumentar em %</option><option value="fixo">Valor fixo para todos</option></select></div>
+    ${campo('valor', 'Percentual (%)', '', 'text', 'inputmode="decimal" required placeholder="10"')}
+    <div class="campo"><label for="desde">A partir de</label><select id="desde">${meses}</select></div>
+    <label class="check"><input type="checkbox" id="avisar" checked> Avisar os clientes por WhatsApp</label>
+    <div id="previa-reaj" class="previa-reaj" aria-live="polite"></div>
+    <div class="erro-form" id="erroForm" hidden></div>
+    <div class="rodape"><button class="btn" value="x" formnovalidate>Cancelar</button><button type="button" class="btn" id="ver">Ver prévia</button><button type="submit" class="btn pri" id="aplicar" disabled>Aplicar reajuste</button></div>`);
+  const corpo = (simular) => ({ modo: $('#modo', d).value, valor: $('#valor', d).value, desde: $('#desde', d).value, avisar: $('#avisar', d).checked, simular });
+  const erro = (t) => { const e2 = $('#erroForm', d); e2.textContent = t || ''; e2.hidden = !t; };
+  $('#modo', d).onchange = () => { $('label[for=valor]', d).textContent = $('#modo', d).value === 'fixo' ? 'Nova mensalidade (R$)' : 'Percentual (%)'; $('#aplicar', d).disabled = true; $('#previa-reaj', d).textContent = ''; };
+  for (const id of ['valor', 'desde']) $('#' + id, d).addEventListener('input', () => { $('#aplicar', d).disabled = true; });
+  $('#ver', d).onclick = async () => {
+    erro('');
+    try {
+      const r = await api('POST', `servicos/${s.id}/reajustar`, corpo(true));
+      $('#previa-reaj', d).innerHTML = r.alterados ? `<b>${r.alterados} ${r.alterados === 1 ? 'membro muda' : 'membros mudam'} a partir de ${esc(r.desde_rotulo)}:</b><ul>${r.lista.map((x) => `<li>${esc(x.nome)}: ${brl(x.de)} → <b>${brl(x.para)}</b></li>`).join('')}</ul>` : 'Nenhum valor muda com essa regra.';
+      $('#aplicar', d).disabled = !r.alterados;
+    } catch (e) { erro(e.message); }
+  };
+  $('#aplicar', d).onclick = async (e) => {
+    e.preventDefault(); erro('');
+    try { const r = await api('POST', `servicos/${s.id}/reajustar`, corpo(false)); d.close(); toast(`Reajustado: ${r.alterados} ${r.alterados === 1 ? 'membro' : 'membros'}${r.avisando ? `. Avisando ${r.avisando} por WhatsApp` : ''}`); carregar(); }
+    catch (err) { erro(err.message); }
+  };
+}
+function somarMesJS(c, n) { let [a, m] = c.split('-').map(Number); m += n; while (m > 12) { m -= 12; a++; } return `${a}-${String(m).padStart(2, '0')}`; }
+
+// ---------- Lista de espera ----------
+function secaoEspera() {
+  if (DEMO) return '';
+  const itens = est.espera.map((e) => `<li class="gm"><span class="gm-nome">${esc(e.nome)}<span class="sec">${fone(e.telefone)} · ${e.servico ? esc(e.servico) : 'qualquer grupo'} · desde ${dataBR(e.criado_em.slice(0, 10))}${e.origem === 'cliente' ? ' · pela página do cliente' : ''}</span></span>
+    <span class="espera-acoes">${e.status === 'avisado' ? '<span class="pill comprovante">Avisado</span>' : ''}<button class="btn peq pri" data-avisar-espera="${e.id}">Avisar vaga</button><button class="btn peq" data-espera-entrou="${e.id}">Entrou</button><button class="btn peq" data-remover-espera="${e.id}" aria-label="Remover da lista">Remover</button></span></li>`).join('');
+  return `<section class="bloco"><div class="bloco-top"><h2>Lista de espera (${est.espera.length})</h2><button class="btn peq pri" data-nova-espera>Adicionar pessoa</button></div>
+    <p class="dica">Pessoas que querem entrar quando abrir uma vaga. Você é avisado quando uma vaga abre, e quem se cadastra pela página do cliente também aparece aqui.</p>
+    <ul class="glista">${itens || '<li class="gvazio">Ninguém na lista de espera.</li>'}</ul></section>`;
+}
+function formEspera() {
+  const d = abrirDialogo(`<h2>Adicionar à lista de espera</h2>
+    ${campo('nome', 'Nome', '', 'text', 'required maxlength="60"')}
+    ${campo('telefone', 'WhatsApp com DDD', '', 'tel', 'required placeholder="11 99999-8888"')}
+    <div class="campo"><label for="servico_id">Grupo preferido (opcional)</label><select id="servico_id"><option value="">Qualquer grupo</option>${est.servicos.map((s) => `<option value="${s.id}">${esc(s.nome)}</option>`).join('')}</select></div>
+    <div class="erro-form" id="erroForm" hidden></div>
+    <div class="rodape"><button class="btn" value="x" formnovalidate>Cancelar</button><button type="submit" class="btn pri" id="salvar">Adicionar</button></div>`);
+  $('#salvar', d).onclick = async (e) => {
+    e.preventDefault(); if (!d.querySelector('form').reportValidity()) return;
+    try { await api('POST', 'espera', { nome: $('#nome', d).value, telefone: $('#telefone', d).value, servico_id: $('#servico_id', d).value || null }); d.close(); toast('Adicionado à lista de espera'); carregar(); }
+    catch (err) { const e2 = $('#erroForm', d); e2.textContent = err.message; e2.hidden = false; }
+  };
+}
+function formAvisarVaga(e) {
+  const livres = est.dados.servicos.filter((s) => s.vagas > s.ocupadas);
+  if (!livres.length) { toast('Não há vaga livre em nenhum grupo agora.'); return; }
+  const padrao = livres.some((s) => s.id === e.servico_id) ? e.servico_id : livres[0].id;
+  const d = abrirDialogo(`<h2>Avisar ${esc(e.nome)}</h2><p class="dica">Envia no WhatsApp: vaga aberta, nome do grupo e valor.</p>
+    <div class="campo"><label for="vaga">Qual vaga?</label><select id="vaga">${livres.map((s) => `<option value="${s.id}" ${s.id === padrao ? 'selected' : ''}>${esc(s.nome)} (${s.vagas - s.ocupadas} livre${s.vagas - s.ocupadas > 1 ? 's' : ''})</option>`).join('')}</select></div>
+    <div class="erro-form" id="erroForm" hidden></div>
+    <div class="rodape"><button class="btn" value="x">Cancelar</button><button type="button" class="btn pri" id="ok">Enviar aviso</button></div>`);
+  $('#ok', d).onclick = async () => { try { await api('POST', `espera/${e.id}/avisar`, { servico_id: $('#vaga', d).value }); d.close(); toast('Aviso enviado'); carregar(); } catch (err) { const e2 = $('#erroForm', d); e2.textContent = err.message; e2.hidden = false; } };
+}
+
+// ---------- Textos das mensagens ----------
+const EXEMPLO = { nome: 'Maria', servico: 'Netflix', valor: '20,00', vencimento: 'dia 10/12', total: '40,00', qtd: '2', linhas: '• Netflix - R$ 20,00 - vence dia 10/12\n• Disney+ - R$ 20,00 - vence dia 10/12', detalhe: 'R$ 20,00 + taxa de R$ 2,00', competencia: 'dezembro/2026', servicos: 'Netflix', link: 'https://seusite.com/cliente/', ate: 'fevereiro/2027', data: '12/01', pedido: 'pausa', antigo: '20,00', novo: '22,00', desde: 'janeiro/2027', amigo: 'João', desconto: '10,00' };
+const aplicarExemplo = (t) => t.replace(/\{(\w+)\}/g, (m, k) => (k in EXEMPLO ? EXEMPLO[k] : m));
+const COM_PIX = /^(lembrete|atraso|ultimo|removido)/;
+function telaTextos() {
+  if (DEMO) return `<section class="bloco"><div class="bloco-top"><h2>Textos das mensagens</h2></div><div class="vazio">Disponível no painel do seu servidor.</div></section>`;
+  const cartoes = est.textos.map((t) => {
+    const campos = t.atual.map((x) => campoVariacao(t.tipo, x)).join('');
+    return `<details class="tcard" data-tid="${t.tipo}" ${est.textosAbertos.has(t.tipo) ? 'open' : ''}>
+      <summary><b>${esc(t.titulo)}</b>${t.personalizado ? '<span class="pill pago">Personalizado</span>' : '<span class="sec">Padrão</span>'}<span class="gseta" aria-hidden="true"></span></summary>
+      <div class="tcorpo">
+        <p class="dica">Variáveis (toque para inserir onde está o cursor): ${t.variaveis.map((v) => `<button type="button" class="chip" data-ins-var="{${v}}">{${v}}</button>`).join(' ')}</p>
+        ${COM_PIX.test(t.tipo) ? '<p class="dica">O Pix copia e cola é enviado sozinho, em uma segunda mensagem.</p>' : ''}
+        <div class="tvars">${campos}</div>
+        <div class="previa"><span class="gl">Prévia da primeira variação</span><div class="balao" data-previa></div></div>
+        <div class="tacoes"><button type="button" class="btn peq" data-add-var="${t.tipo}">Adicionar variação</button><span class="gbtns"><button type="button" class="btn peq" data-restaurar-textos="${t.tipo}">Restaurar padrão</button><button type="button" class="btn peq pri" data-salvar-textos="${t.tipo}">Salvar</button></span></div>
+      </div></details>`;
+  }).join('');
+  return `<section class="bloco"><div class="bloco-top"><h2>Textos das mensagens</h2></div>
+    <p class="dica">Cada mensagem pode ter até 6 variações; o sistema sorteia uma a cada envio, o que ajuda a evitar bloqueio do WhatsApp. Use *texto* para negrito. Ao salvar, vale para os próximos envios.</p>
+    <div class="tlista">${cartoes || '<div class="vazio">Nenhum texto encontrado.</div>'}</div></section>`;
+}
+const campoVariacao = (tipo, texto) => `<div class="tvar"><textarea rows="6" maxlength="1500" data-tx="${tipo}" aria-label="Texto da mensagem">${esc(texto)}</textarea><button type="button" class="btn peq" data-rm-var aria-label="Remover esta variação">Remover</button></div>`;
+function atualizarPrevia(det) { const ta = det.querySelector('textarea'); const alvo = det.querySelector('[data-previa]'); if (alvo) alvo.textContent = ta ? aplicarExemplo(ta.value) : ''; }
+
+function telaGrupos() {
+  const hoje = est.dados.hoje;
+  const porMembro = new Map(est.pagamentos.map((p) => [p.membro_id, p]));
+  const sit = (p) => !p ? 'sem' : p.status === 'pago' ? 'pago' : p.status === 'comprovante' ? 'comprovante' : p.vencimento < hoje ? 'atrasado' : 'pendente';
+  const ROT = { pago: 'Pago', pendente: 'Em aberto', atrasado: 'Atrasado', comprovante: 'Comprovante enviado', sem: 'Sem cobrança' };
+  const pctDe = (s) => (s.previsto > 0 ? s.recebido / s.previsto : -1);
+  const ordenados = est.dados.servicos.slice().sort((a, b) => (pctDe(b) - pctDe(a)) || (b.recebido - a.recebido) || a.nome.localeCompare(b.nome, 'pt-BR'));
+  const cartoes = ordenados.map((s) => {
+    const membros = est.membros.filter((m) => m.servico_id === s.id && m.ativo !== 0).map((m) => ({ m, p: porMembro.get(m.id), st: sit(porMembro.get(m.id)) }));
+    const pagos = membros.filter((x) => x.st === 'pago'), faltam = membros.filter((x) => x.st !== 'pago');
+    const pct = s.previsto > 0 ? Math.min(100, Math.round((s.recebido / s.previsto) * 100)) : 0;
+    const linha = (x) => `<li class="gm"><span class="gm-nome">${esc(x.m.nome)}<span class="sec">${x.p ? `${brl(x.p.valor)} · vence ${dataBR(x.p.vencimento)}` : `${brl(x.m.valor)} · dia ${x.m.dia_vencimento}`}</span></span><span class="pill ${x.st === 'sem' ? 'pendente' : x.st}">${ROT[x.st]}</span></li>`;
+    const livres = Math.max(0, s.vagas - s.ocupadas);
+    return `<details class="gcard" data-gid="${s.id}" ${est.gruposAbertos.has(s.id) ? 'open' : ''}>
+      <summary>
+        <div class="gtopo"><div><b class="gnome">${esc(s.nome)}</b>${s.login ? `<span class="sec">${esc(s.login)}</span>` : ''}</div><span class="gseta" aria-hidden="true"></span></div>
+        <div class="gnums">
+          <div><span class="gl">Assinatura</span><span class="gv">${brl(s.custo)}</span></div>
+          <div><span class="gl">Já pago pelos clientes</span><span class="gv bom">${brl(s.recebido)}</span></div>
+        </div>
+        <div class="gbarra" role="img" aria-label="${pct}% do previsto recebido"><i style="width:${pct}%"></i></div>
+        <div class="gprev"><span>${pagos.length} de ${membros.length} pagaram</span><span>previsto ${brl(s.previsto)}</span></div>
+      </summary>
+      <div class="gcorpo">
+        <div class="gresumo">
+          <div><span class="gl">Previsto no mês</span><b>${brl(s.previsto)}</b></div>
+          <div><span class="gl">Falta receber</span><b class="${s.previsto - s.recebido > 0 ? 'neg' : ''}">${brl(Math.max(0, s.previsto - s.recebido))}</b></div>
+          <div><span class="gl">Lucro previsto</span><b class="${s.lucro_previsto < 0 ? 'neg' : ''}">${brl(s.lucro_previsto)}</b></div>
+          <div><span class="gl">Vagas</span><b>${s.ocupadas}/${s.vagas}${livres ? ` · ${livres} livre${livres > 1 ? 's' : ''}` : ''}</b></div>
+        </div>
+        <h3 class="gsub">Faltam pagar (${faltam.length})</h3>
+        <ul class="glista">${faltam.map(linha).join('') || '<li class="gvazio">Todos pagaram neste mês.</li>'}</ul>
+        <h3 class="gsub">Já pagaram (${pagos.length})</h3>
+        <ul class="glista">${pagos.map(linha).join('') || '<li class="gvazio">Ninguém pagou ainda neste mês.</li>'}</ul>
+        <div class="gacoes"><span class="dica">Cobrança no cartão dia ${s.dia_cobranca} · renova ${dataBR(s.renovacao.data)}${s.senha_alterada_em ? ` · senha alterada em ${dataBR(s.senha_alterada_em.slice(0, 10))}` : ''}</span><span class="gbtns">${(s.login || s.senha) && !DEMO ? `<button class="btn peq" data-avisar-senha="${s.id}">Avisar troca de senha</button>` : ''}${DEMO ? '' : `<button class="btn peq" data-reajustar="${s.id}">Reajustar mensalidades</button>`}<button class="btn peq" data-editar-grupo="${s.id}">Editar grupo</button></span></div>
+      </div>
+    </details>`;
+  }).join('');
+  return `<section class="bloco"><div class="bloco-top"><h2>Grupos</h2><button class="btn pri" data-novo-grupo>Novo grupo</button></div>
+    <p class="dica">Valores de ${esc(rotMes(est.comp))}. Os grupos com mais pagamentos aparecem primeiro. Toque num grupo para ver quem já pagou e quem falta.</p>
+    <div class="grupos-grid">${cartoes || '<div class="vazio">Cadastre seu primeiro grupo: Netflix, Max, Disney+…</div>'}</div></section>${secaoEspera()}`;
+}
+
+function telaWhatsapp() {
+  const z = est.zap || { estado: '...' };
+  const ST = { '...': ['pendente', 'Consultando…'], open: ['pago', 'Conectado'], teste: ['comprovante', 'Modo teste'], connecting: ['comprovante', 'Aguardando leitura do QR'], close: ['atrasado', 'Desconectado'], inexistente: ['atrasado', 'Não criado'], erro: ['atrasado', 'Sem resposta'] };
+  const [cls, rot] = ST[z.estado] || ['pendente', z.estado];
+  const vinculados = est.dados.servicos.filter((s) => s.grupo_jid).length;
+  let corpo = '';
+  if (!est.zap) corpo = `<p class="dica">Consultando a conexão…</p>`;
+  else if (z.estado === 'open') corpo = `<p>O bot está conectado ao número do WhatsApp. Ele envia as cobranças e recebe os comprovantes por ele.</p><div><button class="btn perigo" data-zap-sair>Desconectar número</button></div>`;
+  else if (z.estado === 'teste') corpo = `<p>O WhatsApp ainda não está configurado. Preencha <b>EVOLUTION_URL</b> e <b>EVOLUTION_API_KEY</b> no arquivo .env do servidor e reinicie. Enquanto isso, as mensagens só ficam registradas na aba Mensagens.</p>`;
+  else corpo = `<p>Para conectar, abra o WhatsApp no celular do bot, vá em <b>Aparelhos conectados → Conectar um aparelho</b> e leia o código.</p>
+    <div class="qrbox">${est.qr ? `<img src="${esc(est.qr)}" alt="QR code para conectar o WhatsApp" width="240" height="240">` : '<span class="dica">Clique em gerar para mostrar o código.</span>'}</div>
+    <div><button class="btn pri" data-zap-conectar>${est.qr ? 'Gerar novo código' : 'Gerar QR code'}</button></div>${z.erro ? `<p class="erro-form">${esc(z.erro)}</p>` : ''}`;
+  const quedas = (z.historico || []).filter((h) => h.estado === 'close');
+  const desde7 = Date.now() - 7 * 864e5;
+  const n7 = quedas.filter((h) => new Date(h.quando).getTime() > desde7).length;
+  const hist = (z.historico || []).length ? `<details class="hist-zap"${n7 >= 3 ? ' open' : ''}><summary><b>Histórico da conexão</b> <span class="dica">${n7} queda(s) nos últimos 7 dias</span></summary>
+    <div class="msgs">${z.historico.map((h) => `<div class="msg"><span class="q">${esc(new Date(h.quando).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</span><span class="c"><span class="pill ${h.estado === 'open' ? 'pago' : 'atrasado'}">${h.estado === 'open' ? 'Conectou' : 'Caiu'}</span> ${h.estado === 'open' ? '' : esc(h.motivo)}</span></div>`).join('')}</div>
+    ${n7 >= 3 ? '<p class="dica">Muitas quedas seguidas: veja o motivo mais frequente acima. As causas mais comuns são o mesmo número aberto em outra Evolution, falta de memória no servidor (a Evolution reinicia) e versão desatualizada da Evolution.</p>' : ''}</details>` : '';
+  const f = z.fila || { total: 0 };
+  const fila = f.total ? `<div class="acao"><span class="ic warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v3M12 13.5v.01"/></svg></span>
+    <div><div class="t">${f.total} mensage${f.total === 1 ? 'm' : 'ns'} esperando o WhatsApp</div><div class="d">Não saíram porque o WhatsApp estava desconectado${f.mais_antiga ? ` (a mais antiga é de ${esc(new Date(f.mais_antiga).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))})` : ''}. Saem sozinhas quando ele reconectar. As cobranças do dia não entram aqui: a rotina manda quando voltar.</div></div>
+    <div class="btns">${z.estado === 'open' ? '<button class="btn peq pri" data-fila-enviar>Enviar agora</button>' : ''}<button class="btn peq perigo" data-fila-limpar>Descartar</button></div></div>` : '';
+  const rt = z.ritmo;
+  const freio = rt && rt.freio_ate ? `<div class="acao"><span class="ic bad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 9.5v5M15 9.5v5"/></svg></span>
+    <div><div class="t">Envios pausados até ${esc(new Date(rt.freio_ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }))}</div><div class="d">O WhatsApp avisou que o número está mandando rápido demais (rate-overlimit). O bot parou para proteger o número; as mensagens esperam na fila e as cobranças saem no próximo lote.</div></div></div>` : '';
+  const ritmoTxt = rt && z.estado === 'open' ? `<p class="dica">Mensagens na última hora: <b>${rt.ultima_hora}</b> de no máximo ${rt.limite} (ajuste em WA_LIMITE_HORA). Respostas a quem escreveu e códigos de acesso não entram no limite.</p>` : '';
+  const grupoTxt = z.estado === 'open' && z.grupos_auto && !z.modo_teste ? `<p class="dica">Entradas e saídas dos grupos: ${z.evento_grupo_em ? `o WhatsApp avisa na hora (último aviso em ${esc(new Date(z.evento_grupo_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}).` : 'nenhum aviso do WhatsApp recebido ainda. Ele chega quando alguém entra ou sai de um grupo; até lá, a conferência é feita de tempos em tempos.'}</p>` : '';
+  return `<section class="bloco"><div class="bloco-top"><h2>Conexão do WhatsApp</h2><span class="pill ${cls}">${rot}</span></div>${freio}${fila}${corpo}${ritmoTxt}${grupoTxt}${hist}</section>
+  <section class="bloco"><div class="bloco-top"><h2>Grupos do WhatsApp</h2><span class="dica">${vinculados} de ${est.dados.servicos.length} grupos vinculados</span></div>
+    <p class="dica">Vincule cada grupo ao grupo real do WhatsApp (em <b>Grupos → Editar</b>). Com o vínculo, o bot adiciona quem pagou e remove quem passou do prazo, e te avisa no resumo diário. Sem vínculo, ele só te avisa e você faz na mão.</p>
+    ${z.estado === 'open' ? `<p class="dica">${est.zapGrupos.length} grupos encontrados nesta conta. O número do bot precisa ser <b>administrador</b> dos grupos.</p>` : ''}</section>`;
+}
+
+// Backup por e-mail (grátis, criptografado, com comprovantes)
+// Resultado do teste automático do último backup e da última cópia fora do servidor
+function statusBackupHtml() {
+  const b = est.dados.backup_status;
+  if (!b || !b.data) return '';
+  const ic = (tipo, path) => `<span class="ic ${tipo}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg></span>`;
+  const okIc = '<path d="M5 12.5l4.5 4.5L19 7.5"/>', erroIc = '<path d="M12 7v6M12 16.5v.01"/><circle cx="12" cy="12" r="9"/>';
+  const teste = b.ok
+    ? `<div class="acao">${ic('good', okIc)}<div><div class="t">Backup de ${esc(dataBR(b.data))} conferido</div><div class="d">Abri o arquivo e o banco está íntegro: ${b.membros} membro(s), ${b.pagamentos} pagamento(s).</div></div></div>`
+    : `<div class="acao">${ic('bad', erroIc)}<div><div class="t">O backup de ${esc(dataBR(b.data))} deu problema</div><div class="d">${esc(b.erro || 'erro desconhecido')}. Você recebeu um aviso no WhatsApp/e-mail.</div></div></div>`;
+  const diasFora = b.fora_em ? Math.round((new Date(est.dados.hoje + 'T12:00') - new Date(b.fora_em + 'T12:00')) / 864e5) : null;
+  const fora = diasFora !== null && diasFora < 3
+    ? `<div class="acao">${ic('good', okIc)}<div><div class="t">Cópia fora do servidor: ${diasFora === 0 ? 'hoje' : esc(dataBR(b.fora_em))}</div><div class="d">${[b.whatsapp && 'WhatsApp', b.email && 'e-mail'].filter(Boolean).join(' e ') || 'enviada'}. Se o servidor for perdido, dá para voltar com ela.</div></div></div>`
+    : `<div class="acao">${ic('warn', erroIc)}<div><div class="t">${b.fora_em ? `Última cópia fora do servidor: ${esc(dataBR(b.fora_em))}` : 'Nenhuma cópia fora do servidor ainda'}</div><div class="d">Ligue o backup por e-mail abaixo ou confira se o WhatsApp está conectado. Só no servidor, um problema nele leva os dados junto.</div></div></div>`;
+  return `<div class="acoes">${teste}${fora}</div>`;
+}
+function blocoBackupEmail() {
+  const b = est.dados.backup_email; if (!b) return '';
+  const u = b.ultimo;
+  const situacao = !b.ligado ? `<span class="neg">Desligado: ${esc(b.motivo || '')}.</span>`
+    : !u ? 'Ligado. O primeiro envio sai hoje, junto com o backup automático.'
+    : u.ok ? `Último envio: ${esc(new Date(u.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))}, ${u.partes} parte(s) para ${esc(b.destino)}.${u.pendentes ? ` ${u.pendentes} comprovante(s) ficaram para amanhã.` : ''}`
+    : `<span class="neg">O último envio falhou (${esc(new Date(u.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))}): ${esc(u.erro)}</span>`;
+  return `<h3>Cópia por e-mail</h3><p class="dica">Todo dia vai um e-mail para o seu Gmail com o banco, a chave das senhas e os comprovantes novos, tudo criptografado com a sua BACKUP_SENHA. Se o servidor sumir, tudo volta destes e-mails. ${situacao}</p>${b.ligado ? '<div class="filtros"><button class="btn" data-backup-email>Enviar backup por e-mail agora</button></div>' : ''}`;
+}
+function telaMensagens() {
+  const bk = DEMO ? '' : `<section class="bloco"><div class="bloco-top"><h2>Backup</h2><span class="dica">${est.dados.backup_ultimo ? 'Último automático: ' + dataBR(est.dados.backup_ultimo) : 'O primeiro roda hoje, depois das ' + '9h'}</span></div>
+    <p class="dica">Todo dia o sistema copia o banco de dados e manda o arquivo para o seu WhatsApp. Guarde esses arquivos: se o servidor for perdido, é por eles que tudo volta.</p>
+    <div class="filtros"><a class="btn" href="api/backup">Baixar backup agora</a><button class="btn" data-backup-zap>Enviar backup no WhatsApp</button>${DEMO ? '' : '<a class="btn" href="api/chave-senhas" download>Baixar chave das senhas</a>'}</div><p class="dica">As senhas dos streamings ficam criptografadas no banco e no backup. A chave não vai junto: baixe-a uma vez e guarde fora do servidor, senão um backup restaurado não terá as senhas.</p>${statusBackupHtml()}${blocoBackupEmail()}</section>`;
+  const linhas = est.mensagens.map((m) => `<div class="msg"><div class="q">${esc(m.quando.slice(8, 10))}/${esc(m.quando.slice(5, 7))} ${esc(m.quando.slice(11, 16))}<br><span class="dir ${m.direcao === 'recebida' ? 'rec' : ''}">${m.direcao === 'recebida' ? 'Recebida' : 'Enviada'}</span></div>
+    <div><div class="dica num">${fone(m.telefone)} · ${esc(m.tipo || '')}</div><div class="c">${esc(m.conteudo)}</div>${m.ok ? '' : `<div class="erro">Falhou: ${esc(m.erro)}</div>`}</div></div>`).join('');
+  return bk + `<section class="bloco"><div class="bloco-top"><h2>Mensagens do bot</h2><button class="btn" data-rotina>Rodar cobranças agora</button></div>
+    <p class="dica">O bot roda sozinho uma vez por dia. "Rodar cobranças agora" envia na hora os lembretes e cobranças que estiverem pendentes para hoje.</p>
+    <div class="msgs">${linhas || '<div class="vazio">Nenhuma mensagem ainda.</div>'}</div></section>`;
+}
+
+// ================= Formulários =================
+function abrirDialogo(html) {
+  const d = $('#dlg'); d.innerHTML = `<form method="dialog">${html}</form>`; d.showModal(); return d;
+}
+function campo(id, rot, valor = '', tipo = 'text', extra = '') {
+  return `<div class="campo"><label for="${id}">${rot}</label><input id="${id}" name="${id}" type="${tipo}" value="${esc(valor)}" ${extra}></div>`;
+}
+function formMembro(m) {
+  const novo = !m; m = m || { dia_vencimento: 10, no_grupo: 0, valor: (est.servicos[0] && est.servicos[0].valor_membro) || '', servico_id: est.servicos[0]?.id };
+  const ops = est.servicos.map((s) => `<option value="${s.id}" ${s.id === m.servico_id ? 'selected' : ''}>${esc(s.nome)}</option>`).join('');
+  const d = abrirDialogo(`<h2>${novo ? 'Novo membro' : 'Editar membro'}</h2>
+    ${campo('nome', 'Nome', m.nome, 'text', 'required autocomplete="off"')}
+    ${campo('telefone', 'WhatsApp com DDD', m.telefone ? fone(m.telefone) : '', 'tel', 'required placeholder="(11) 99999-8888"')}
+    <div class="campo"><label for="servico_id">Grupo</label><select id="servico_id" name="servico_id">${ops}</select></div>
+    <div class="lado">${campo('valor', 'Mensalidade (R$)', m.valor, 'text', 'inputmode="decimal" required placeholder="20,00"')}${campo('dia_vencimento', 'Dia do vencimento', m.dia_vencimento, 'number', 'min="1" max="31" required')}</div>
+    <label class="check"><input type="checkbox" id="no_grupo" ${m.no_grupo ? 'checked' : ''}> Já está no grupo <span class="dica">(desmarcado: adiciono sozinho se houver vaga)</span></label>
+    ${novo ? '<label class="check"><input type="checkbox" id="mes_atual_pago"> Já pagou este mês</label>' : ''}
+    ${novo && est.dados.indicacao_pct ? `<div class="campo"><label for="indicado_por">Indicado por (opcional, o indicador ganha ${est.dados.indicacao_pct}% de desconto)</label><select id="indicado_por"><option value="">Ninguém</option>${[...new Map(est.membros.map((x) => [x.telefone, x])).values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((x) => `<option value="${x.id}">${esc(x.nome)}</option>`).join('')}</select></div>` : ''}
+    <div class="erro-form" id="erroForm" hidden></div>
+    <div class="rodape">${novo ? '' : `<button type="button" class="btn perigo esq" id="excluir">Excluir</button>`}<button class="btn" value="x" formnovalidate>Cancelar</button><button type="submit" class="btn pri" id="salvar">Salvar</button></div>`);
+  if (novo) { let mexeu = false; $('#valor', d).addEventListener('input', () => { mexeu = true; }); $('#servico_id', d).addEventListener('change', (ev) => { const g = est.servicos.find((x) => x.id === +ev.target.value); if (!mexeu && g && g.valor_membro) $('#valor', d).value = String(g.valor_membro).replace('.', ','); }); }
+  $('#salvar', d).onclick = async (e) => {
+    e.preventDefault();
+    const f = d.querySelector('form'); if (!f.reportValidity()) return;
+    const corpo = { nome: $('#nome', d).value, telefone: $('#telefone', d).value, servico_id: +$('#servico_id', d).value, valor: $('#valor', d).value,
+      dia_vencimento: $('#dia_vencimento', d).value, no_grupo: $('#no_grupo', d).checked, mes_atual_pago: $('#mes_atual_pago', d)?.checked, indicado_por: $('#indicado_por', d)?.value || null };
+    try { const r = await api(novo ? 'POST' : 'PUT', novo ? 'membros' : 'membros/' + m.id, corpo); d.close(); toast(novo ? ({ adicionado: 'Membro cadastrado e adicionado ao grupo', cheio: 'Membro cadastrado, mas o grupo está cheio: não adicionei ao grupo', erro: 'Membro cadastrado. Não consegui adicionar ao grupo: adicione à mão', manual: 'Membro cadastrado. Adicione ao grupo do WhatsApp' }[r && r.grupo] || 'Membro cadastrado') : 'Membro atualizado'); carregar(); }
+    catch (err) { const e2 = $('#erroForm', d); e2.textContent = err.message; e2.hidden = false; }
+  };
+  if (!novo) $('#excluir', d).onclick = () => confirmarAcao(`Excluir ${m.nome}?`, 'Os pagamentos dele deste mês em diante também são apagados e saem dos totais. Os meses anteriores continuam no histórico.', 'Excluir', async () => { await api('DELETE', 'membros/' + m.id); toast('Membro excluído'); carregar(); });
+}
+function formGrupo(s) {
+  const novo = !s; s = s || { vagas: 4, dia_cobranca: 10 };
+  const vm = s.valor_membro || (!novo && (est.membros.find((x) => x.servico_id === s.id) || {}).valor) || '';
+  const d = abrirDialogo(`<h2>${novo ? 'Novo grupo' : 'Editar grupo'}</h2>
+    ${campo('nome', 'Nome do grupo', s.nome, 'text', 'required placeholder="Netflix 1"')}
+    <div class="lado">${campo('custo_mensal', 'Você paga (R$/mês)', s.custo_mensal, 'text', 'inputmode="decimal" required placeholder="59,90"')}${campo('dia_cobranca', 'Dia que cobra no cartão', s.dia_cobranca, 'number', 'min="1" max="31" required')}</div>
+    <div class="lado">${campo('valor_membro', 'Você cobra de cada membro (R$/mês)', vm, 'text', 'inputmode="decimal" required placeholder="15,00"')}${campo('vagas', 'Vagas', s.vagas, 'number', 'min="1" max="20" required')}</div>
+    <p class="dica">O valor de cada membro é você quem define. Ele vira o valor padrão ao cadastrar alguém neste grupo (dá para mudar por pessoa).</p>
+    <div class="campo"><label>Contas do grupo (os clientes em dia veem na área do cliente)</label><div id="contas"></div><button type="button" class="btn peq" id="add-conta">+ Adicionar outra conta</button><p class="dica">Se o grupo reúne vários streamings (ex.: Netflix, Disney+, HBO), crie uma conta para cada um com o login e a senha dele.</p></div>
+    ${campo('link_convite', 'Link de convite (Spotify Família, YouTube Premium etc. Opcional; o cliente recebe depois de pagar)', s.link_convite, 'text', 'autocomplete="off" placeholder="https://..."')}
+    ${campo('preco_oficial', 'Preço individual oficial (R$/mês, para mostrar a economia ao cliente)', s.preco_oficial, 'text', 'inputmode="decimal" placeholder="55,90"')}
+    <div class="campo"><label for="grupo_jid">Grupo do WhatsApp (para adicionar e remover sozinho)</label><select id="grupo_jid"><option value="">Sem vínculo (eu faço na mão)</option>${s.grupo_jid && !est.zapGrupos.some((g) => g.jid === s.grupo_jid) ? `<option value="${esc(s.grupo_jid)}" selected>Grupo já vinculado</option>` : ''}${est.zapGrupos.map((g) => `<option value="${esc(g.jid)}" ${g.jid === s.grupo_jid ? 'selected' : ''}>${esc(g.nome)}</option>`).join('')}</select></div>
+    <div class="erro-form" id="erroForm" hidden></div>
+    <div class="rodape">${novo ? '' : `<button type="button" class="btn perigo esq" id="excluir">Excluir</button>`}<button class="btn" value="x" formnovalidate>Cancelar</button><button type="submit" class="btn pri" id="salvar">Salvar</button></div>`);
+  $('#salvar', d).onclick = async (e) => {
+    e.preventDefault();
+    if (!d.querySelector('form').reportValidity()) return;
+    const contas = [...d.querySelectorAll('.conta-linha')].map((l) => ({ nome: l.querySelector('.c-nome').value, login: l.querySelector('.c-login').value, senha: l.querySelector('.c-senha').value }));
+    const corpo = { nome: $('#nome', d).value, custo_mensal: $('#custo_mensal', d).value, valor_membro: $('#valor_membro', d).value, dia_cobranca: $('#dia_cobranca', d).value, vagas: $('#vagas', d).value, contas, preco_oficial: $('#preco_oficial', d).value, link_convite: $('#link_convite', d).value, grupo_jid: $('#grupo_jid', d).value };
+    try { await api(novo ? 'POST' : 'PUT', novo ? 'servicos' : 'servicos/' + s.id, corpo); d.close(); toast(novo ? 'Grupo criado' : 'Grupo atualizado'); await carregar(); if (!novo && !DEMO && contas.some((c) => c.senha) && (s.contas || []).map((c) => c.senha).join('|') !== contas.map((c) => c.senha).join('|')) confirmarAcao('Senha alterada', 'Avisar agora os clientes em dia deste grupo? Eles recebem uma mensagem para ver a nova senha na área do cliente (a senha não vai na mensagem).', 'Avisar clientes', async () => { const r = await api('POST', `servicos/${s.id}/avisar-senha`, {}); toast(r.enviando ? `Aviso sendo enviado para ${r.enviando} ${r.enviando === 1 ? 'cliente' : 'clientes'}` : 'Nenhum cliente com acesso liberado neste grupo'); }); }
+    catch (err) { const e2 = $('#erroForm', d); e2.textContent = err.message; e2.hidden = false; }
+  };
+  const addConta = (c = {}) => {
+    const l = document.createElement('div'); l.className = 'conta-linha';
+    l.innerHTML = `<input class="c-nome" placeholder="Streaming (ex.: Netflix)" maxlength="40" autocomplete="off" value="${esc(c.nome || '')}" aria-label="Nome do streaming"><input class="c-login" placeholder="Login" maxlength="120" autocomplete="off" value="${esc(c.login || '')}" aria-label="Login"><input class="c-senha" placeholder="Senha" maxlength="120" autocomplete="off" value="${esc(c.senha || '')}" aria-label="Senha"><button type="button" class="btn peq perigo c-tirar" aria-label="Remover conta">Remover</button>`;
+    l.querySelector('.c-tirar').onclick = () => l.remove();
+    $('#contas', d).append(l);
+  };
+  const ini = (s.contas && s.contas.length) ? s.contas : [{ nome: '', login: s.login || '', senha: s.senha || '' }];
+  ini.forEach(addConta);
+  $('#add-conta', d).onclick = () => { if (d.querySelectorAll('.conta-linha').length >= 10) return; addConta(); };
+  if (!novo) $('#excluir', d).onclick = () => confirmarAcao(`Excluir ${s.nome}?`, 'Só é possível excluir um grupo sem membros.', 'Excluir', async () => { await api('DELETE', 'servicos/' + s.id); toast('Grupo excluído'); carregar(); });
+}
+function confirmarAcao(titulo, texto, botao, acao) {
+  const d = abrirDialogo(`<h2>${esc(titulo)}</h2><p class="dica">${esc(texto)}</p><div class="erro-form" id="erroForm" hidden></div><div class="rodape"><button class="btn" value="x">Cancelar</button><button type="button" class="btn pri" id="ok">${esc(botao)}</button></div>`);
+  $('#ok', d).onclick = async () => { try { await acao(); d.close(); } catch (err) { const e2 = $('#erroForm', d); e2.textContent = err.message; e2.hidden = false; } };
+}
+function formPrazo(p) {
+  const max = est.dados.prazo_max || 15;
+  const d = abrirDialogo(`<h2>Prazo extra: ${esc(p.nome)}</h2>
+    <p class="dica">${esc(p.servico)}${p.vencimento ? ' · venceu em ' + dataBR(p.vencimento) : ''}. Durante o prazo o bot não cobra atraso, não cobra multa e não remove do grupo. Depois que o dia passar, remove.</p>
+    ${campo('prazo-dias', `Quantos dias a partir de hoje (1 a ${max})`, '3', 'number', `min="1" max="${max}" inputmode="numeric"`)}
+    <p class="dica" id="prazo-data"></p>
+    <label class="check"><input type="checkbox" id="prazo-avisar" checked> Avisar o cliente pelo WhatsApp</label>
+    <div class="erro-form" id="erroForm" hidden></div>
+    <div class="rodape"><button class="btn" value="x" formnovalidate>Cancelar</button>${p.prorrogado_ate ? '<button type="button" class="btn" id="prazo-tirar">Tirar o prazo</button>' : ''}<button type="submit" class="btn pri" id="prazo-ok">Dar prazo</button></div>`);
+  const erro = (t) => { const e2 = $('#erroForm', d); e2.textContent = t || ''; e2.hidden = !t; };
+  const mostrar = () => { const n_ = Math.round(Number($('#prazo-dias', d).value)); const dt = new Date(); dt.setDate(dt.getDate() + (n_ || 0)); $('#prazo-data', d).textContent = n_ >= 1 ? `Vale até ${dataBR(isoData(dt))} (inclusive).` : ''; };
+  $('#prazo-dias', d).addEventListener('input', mostrar); mostrar();
+  $('#prazo-ok', d).onclick = async (e) => { e.preventDefault(); erro('');
+    try { const r = await api('POST', `pagamentos/${p.id}/prazo`, { dias: Number($('#prazo-dias', d).value), avisar: $('#prazo-avisar', d).checked }); d.close(); toast(`Prazo até ${r.ate_br}`); carregar(); } catch (err) { erro(err.message); } };
+  const t = $('#prazo-tirar', d); if (t) t.onclick = async () => { try { await api('POST', `pagamentos/${p.id}/prazo`, { cancelar: true }); d.close(); toast('Prazo extra removido'); carregar(); } catch (err) { erro(err.message); } };
+}
+function menuPagamento(p) {
+  const st = statusDe(p);
+  const d = abrirDialogo(`<h2>${esc(p.nome)}</h2><p class="dica">${esc(p.servico)} · ${brl(p.valor)} · vence ${dataBR(p.vencimento)} · ${ROT_STATUS[st]}</p>
+    <div class="acoes">
+      ${st !== 'pago' ? `<button type="button" class="btn" id="semAviso">Marcar como pago sem avisar o cliente</button>` : ''}
+      ${p.status === 'pendente' && est.dados.papel !== 'ajudante' ? `<button type="button" class="btn" id="prazoExtra">${p.prorrogado_ate ? 'Mudar o prazo extra (até ' + dataBR(p.prorrogado_ate) + ')' : 'Dar mais prazo para pagar'}</button>` : ''}
+      ${st !== 'isento' ? `<button type="button" class="btn" id="isentar">Isentar este mês</button>` : ''}
+      ${st === 'pago' || st === 'isento' || st === 'comprovante' ? `<button type="button" class="btn" id="reabrir">Voltar para pendente</button>` : ''}
+    </div><div class="rodape"><button class="btn" value="x">Fechar</button></div>`);
+  const ac = (id, fn) => { const b = $('#' + id, d); if (b) b.onclick = async () => { try { await fn(); d.close(); carregar(); } catch (e) { toast(e.message); } }; };
+  { const b = $('#prazoExtra', d); if (b) b.onclick = () => { d.close(); formPrazo(p); }; }
+  ac('semAviso', async () => { await api('POST', `pagamentos/${p.id}/confirmar`, { avisar: false }); toast('Marcado como pago'); });
+  ac('isentar', async () => { await api('POST', `pagamentos/${p.id}/status`, { status: 'isento' }); toast('Mês isento'); });
+  ac('reabrir', async () => { await api('POST', `pagamentos/${p.id}/status`, { status: 'pendente' }); toast('Voltou para pendente'); });
+}
+
+
+// ================= Comunicado =================
+const ROTULO_COM = { enviando: 'Enviando', interrompido: 'Interrompido', concluido: 'Enviado', agendado: 'Agendado', cancelado: 'Cancelado' };
+const dataHoraBR = (x) => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/.exec(String(x || '')); return m ? `${m[3]}/${m[2]} ${m[4]}` : ''; };
+const dataHoraInput = (d) => { const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+function telaComunicado() {
+  if (DEMO) return `<section class="bloco"><div class="bloco-top"><h2>Comunicado</h2></div><div class="vazio">Disponível no painel do seu servidor.</div></section>`;
+  const grupos = est.servicos.map((s) => `<option value="${s.id}">Só o grupo ${esc(s.nome)}</option>`).join('');
+  const vistos = new Set();
+  const clientes = (est.membros || []).filter((m) => { if (vistos.has(m.telefone)) return false; vistos.add(m.telefone); return true; })
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((m) => `<option value="membro:${m.id}">${esc(m.nome)}</option>`).join('');
+  const agendados = (est.comunicados || []).filter((c) => c.status === 'agendado');
+  const linha = (c) => {
+    const quando = c.status === 'agendado' ? dataHoraBR(c.agendado_para) : dataBR(String(c.criado_em).slice(0, 10));
+    const contagem = c.status === 'agendado' ? `${c.total} ${c.total === 1 ? 'pessoa' : 'pessoas'} (hoje)` : `${c.enviados}/${c.total}${c.falhas ? ` (${c.falhas} falhas)` : ''}`;
+    const extra = c.status === 'agendado' ? ` <button type="button" class="btn peq perigo" data-com-cancelar="${c.id}">Cancelar</button>` : '';
+    const origem = c.agendado_para && c.status !== 'agendado' ? ` · agendado p/ ${dataHoraBR(c.agendado_para)}` : '';
+    return `<li class="atv"><span class="atv-q">${quando}</span><span class="atv-o">${ROTULO_COM[c.status] || esc(c.status)}</span><span class="atv-t">${esc(c.alvo)}: ${contagem}${origem} · ${esc(c.texto.slice(0, 80))}${c.nota ? ` <span class="neg">(${esc(c.nota)})</span>` : ''}${extra}</span></li>`;
+  };
+  const hist = (est.comunicados || []).filter((c) => c.status !== 'agendado').map(linha).join('');
+  return `<section class="bloco"><div class="bloco-top"><h2>Comunicado</h2></div>
+    <p class="dica">Mensagem avulsa pelo WhatsApp para os clientes (um aviso de manutenção, novidade, mudança de regra). Use {nome} para o primeiro nome. Vai uma por vez, com pausa entre elas. Pode sair na hora ou ser agendada para uma data e hora.</p>
+    <div class="campo"><label for="com-alvo">Para quem</label><select id="com-alvo"><option value="todos">Todos os clientes ativos</option><optgroup label="Um grupo">${grupos}</optgroup>${clientes ? `<optgroup label="Um cliente">${clientes}</optgroup>` : ''}</select></div>
+    <div class="campo"><label for="com-texto">Mensagem</label><textarea id="com-texto" rows="5" maxlength="1000" placeholder="Olá, {nome}! ..."></textarea></div>
+    <div class="campo-linha"><label class="chave"><input type="checkbox" id="com-agendar"> Agendar para depois</label><label id="com-quando-l" hidden>Enviar em <input type="datetime-local" id="com-quando" aria-label="Data e hora do envio"></label></div>
+    <p class="dica" id="com-dica-hora" hidden></p>
+    <div id="com-previa" class="previa-reaj" aria-live="polite"></div>
+    <div class="erro-form" id="com-erro" hidden></div>
+    <div class="filtros"><button type="button" class="btn" id="com-ver">Ver prévia</button><button type="button" class="btn pri" id="com-enviar" disabled>Enviar comunicado</button></div>
+    ${agendados.length ? `<h3>Agendados</h3><p class="dica">A lista de quem recebe é montada na hora do envio: quem entrar ou sair até lá também conta. Se o WhatsApp estiver desconectado no horário, o envio espera ele voltar (até 12 horas).</p><ul class="atvs">${agendados.map(linha).join('')}</ul>` : ''}
+    ${hist ? `<h3>Últimos envios</h3><ul class="atvs">${hist}</ul>` : ''}</section>`;
+}
+function ligarComunicado() {
+  const t = $('#com-texto'); if (!t) return;
+  const ag = $('#com-agendar'), quando = $('#com-quando');
+  const agendando = () => ag.checked;
+  const corpo = () => ({ alvo: $('#com-alvo').value, texto: t.value, agendar_para: agendando() ? quando.value : null });
+  const erro = (x) => { const e = $('#com-erro'); e.textContent = x || ''; e.hidden = !x; };
+  const travar = () => { $('#com-enviar').disabled = true; };
+  const dicaHora = () => {
+    const d = $('#com-dica-hora'); const h = Number((quando.value || '').slice(11, 13));
+    d.hidden = !(agendando() && quando.value && (h < 8 || h >= 21));
+    d.textContent = 'Atenção: mensagem fora do horário comercial incomoda o cliente e aumenta o risco de denúncia e bloqueio do número.';
+  };
+  const atualizar = () => {
+    $('#com-quando-l').hidden = !agendando();
+    if (agendando() && !quando.value) { const d = new Date(Date.now() + 3600000); d.setMinutes(0, 0, 0); quando.value = dataHoraInput(d); }
+    quando.min = dataHoraInput(new Date(Date.now() + 60000));
+    $('#com-enviar').textContent = agendando() ? 'Agendar comunicado' : 'Enviar comunicado';
+    dicaHora(); travar();
+  };
+  t.addEventListener('input', travar); $('#com-alvo').addEventListener('change', travar);
+  ag.addEventListener('change', atualizar); quando.addEventListener('input', () => { dicaHora(); travar(); });
+  const recarregar = async () => { est.comunicados = await api('GET', 'comunicados').catch(() => []); render(); };
+  $('#com-ver').onclick = async () => {
+    erro('');
+    if (agendando() && !quando.value) { erro('Escolha a data e a hora do envio.'); return; }
+    try { const r = await api('POST', 'comunicados/previa', corpo()); $('#com-previa').innerHTML = `<b>${r.total} ${r.total === 1 ? 'pessoa recebe' : 'pessoas recebem'}${agendando() ? ' (contando hoje)' : ''}.</b>${agendando() ? ` Sai em ${esc(dataHoraBR(quando.value))}.` : ''}${r.excede ? ` <span class="neg">Passa do limite de ${r.max}. Escolha um grupo.</span>` : ''}<br>Exemplo: <i>${esc(r.exemplo)}</i>`; $('#com-enviar').disabled = !r.total || r.excede; }
+    catch (e) { erro(e.message); }
+  };
+  $('#com-enviar').onclick = () => agendando()
+    ? confirmarAcao(`Agendar para ${dataHoraBR(quando.value)}?`, 'As mensagens saem nesse horário, uma por vez. Até lá, você pode cancelar na lista de agendados.', 'Agendar', async () => { const r = await api('POST', 'comunicados', corpo()); toast(`Agendado para ${dataHoraBR(r.agendado_para)}`); t.value = ''; await recarregar(); })
+    : confirmarAcao('Enviar este comunicado?', 'As mensagens saem agora, uma por vez. Não dá para desfazer.', 'Enviar', async () => { const r = await api('POST', 'comunicados', corpo()); toast(`Enviando para ${r.total} ${r.total === 1 ? 'pessoa' : 'pessoas'}`); t.value = ''; await recarregar(); });
+  document.querySelectorAll('[data-com-cancelar]').forEach((b) => { b.onclick = () => confirmarAcao('Cancelar este agendamento?', 'O comunicado não será enviado.', 'Cancelar agendamento', async () => { await api('POST', `comunicados/${b.dataset.comCancelar}/cancelar`, {}); toast('Agendamento cancelado'); await recarregar(); }); });
+}
+
+// ================= Ajustes (liga/desliga) =================
+function telaAjustes() {
+  if (DEMO) return `<section class="bloco"><div class="bloco-top"><h2>Ajustes</h2></div><div class="vazio">Disponível no painel do seu servidor.</div></section>`;
+  const a = est.ajustes; if (!a) return `<section class="bloco"><div class="vazio">Carregando…</div></section>`;
+  const fx = [0, 1, 2].map((i) => a.antecipar.faixas[i] || { meses: '', pct: '' });
+  return `<section class="bloco"><div class="bloco-top"><h2>Desconto ao antecipar</h2><label class="chave"><input type="checkbox" id="aj-ant" ${a.antecipar.ativo ? 'checked' : ''}> <b>${a.antecipar.ativo ? 'Ligado' : 'Desligado'}</b></label></div>
+    <p class="dica">Quando o cliente adianta vários meses pela área dele, ganha desconto nos meses adiantados. Cada faixa vale a partir da quantidade de meses informada.</p>
+    <div id="aj-faixas" ${a.antecipar.ativo ? '' : 'class="apagado"'}>${fx.map((f, i) => `<div class="campo-linha"><label>A partir de <input type="number" min="2" max="12" inputmode="numeric" id="aj-m${i}" value="${f.meses}" style="width:70px"> meses</label><label>desconto de <input type="number" min="1" max="50" step="0.5" inputmode="decimal" id="aj-p${i}" value="${f.pct}" style="width:70px"> %</label></div>`).join('')}</div>
+    <div class="filtros"><button type="button" class="btn pri" id="aj-ant-salvar">Salvar</button></div></section>
+  <section class="bloco"><div class="bloco-top"><h2>Multa por atraso</h2><label class="chave"><input type="checkbox" id="aj-mul" ${a.multa.ativo ? 'checked' : ''}> <b>${a.multa.ativo ? 'Ligada' : 'Desligada'}</b></label></div>
+    <p class="dica">Cobrada uma única vez por mensalidade atrasada, depois de alguns dias de atraso. Quem tem prazo extra combinado não paga multa durante o prazo. A multa nunca passa de 2% da mensalidade (limite usual para consumidor), mesmo com valor fixo, e não se soma à taxa de reativação.</p>
+    <div id="aj-mfaixas" ${a.multa.ativo ? '' : 'class="apagado"'}><div class="campo-linha"><label>Percentual <input type="number" min="0" max="2" step="0.1" inputmode="decimal" id="aj-mpct" value="${a.multa.pct}" style="width:70px"> % (até 2)</label><label>e/ou valor fixo R$ <input type="number" min="0" max="50" step="0.5" inputmode="decimal" id="aj-mval" value="${a.multa.valor}" style="width:70px"> (limitado a 2% da mensalidade)</label></div>
+    <div class="campo-linha"><label>A partir de <input type="number" min="1" max="30" inputmode="numeric" id="aj-mapos" value="${a.multa.apos}" style="width:70px"> dias de atraso</label></div></div>
+    <div class="filtros"><button type="button" class="btn pri" id="aj-mul-salvar">Salvar</button></div></section>
+  ${blocoTermos()}
+  <div class="erro-form" id="aj-erro" hidden></div>`;
+}
+
+function blocoTermos() {
+  const t = est.termos;
+  if (!t) return `<section class="bloco"><div class="bloco-top"><h2>Termos de uso</h2></div><div class="vazio">Carregando…</div></section>`;
+  const a = t.atual;
+  const quandoBR = (x) => `${dataBR(String(x).slice(0, 10))} ${String(x).slice(11, 16)}`;
+  const telMask = (x) => { const d = String(x || ''); return d.length > 6 ? `${d.slice(0, 4)}•••••${d.slice(-4)}` : d; };
+  const origem = (x) => (x.origem === 'cadastro' ? 'no cadastro' : 'na área do cliente') + (x.verificado ? '' : ' · <span class="neg">número não confirmado</span>');
+  const aceites = t.aceites.map((x) => `<tr><td>${quandoBR(x.quando)}</td><td>${esc(x.nome || '—')}<span class="sec">${esc(telMask(x.telefone))}</span></td><td class="v">v${x.versao}</td><td>${origem(x)}<span class="sec">IP ${esc(x.ip || '—')}</span></td></tr>`).join('');
+  const pend = t.pendentes || [];
+  return `<section class="bloco"><div class="bloco-top"><h2>Termos de uso</h2><b>${a ? `Versão ${a.versao} em vigor` : 'Desligado'}</b></div>
+    <p class="dica">${a ? `Publicada em ${quandoBR(a.criado_em)}. Quem cria cadastro lê e aceita num pop-up antes de concluir; quem já é cliente e ainda não aceitou vê o pop-up ao entrar na área do cliente (se tocar em "Agora não", ele volta na próxima visita) e precisa aceitar antes de entrar em outro grupo. Mudar o texto cria uma versão nova e pede novo aceite. O acesso e o pagamento de quem não aceitou continuam normais.` : 'Enquanto nenhum texto for publicado, nada é exigido dos clientes.'}
+    O aceite registra data, hora, IP, navegador e o código (hash) do texto aceito. O aceite feito no cadastro só vale depois que a pessoa confirma o número com o código do WhatsApp.</p>
+    <div class="campo"><label for="aj-termos">Texto dos termos</label><textarea id="aj-termos" rows="14" maxlength="30000" style="font-family:inherit;line-height:1.5;resize:vertical">${esc(a ? a.texto : '')}</textarea></div>
+    <p class="dica"><b>O modelo é só um ponto de partida.</b> Complete os campos entre colchetes, defina as regras de reembolso e peça a alguém de confiança (de preferência com formação jurídica) para revisar antes de publicar. Lembre que dividir conta pode contrariar as regras da própria plataforma de streaming; estes termos não mudam isso.</p>
+    <div class="filtros"><button type="button" class="btn" id="aj-termos-modelo">Carregar modelo</button><button type="button" class="btn pri" id="aj-termos-salvar">${a ? 'Publicar nova versão' : 'Publicar termos'}</button></div>
+    ${a ? `<div class="bloco-top"><h3>Aceites da versão ${a.versao}</h3><span class="dica">${(t.versoes[0] || {}).aceites || 0} confirmado(s) · ${pend.length} cliente(s) ativo(s) sem aceite</span><a class="btn peq" href="api/termos/aceites.csv" download>Baixar todos (CSV)</a></div>
+    ${pend.length ? `<p class="dica">Ainda não aceitaram: ${pend.slice(0, 30).map((x) => esc(x.nome)).join(', ')}${pend.length > 30 ? ` e mais ${pend.length - 30}` : ''}.</p>` : ''}
+    <div class="tabela"><table><thead><tr><th>Quando</th><th>Quem</th><th class="v">Versão</th><th>Onde</th></tr></thead><tbody>${aceites || '<tr><td colspan="4"><div class="vazio">Nenhum aceite ainda.</div></td></tr>'}</tbody></table></div>` : ''}
+  </section>`;
+}
+function ligarAjustes() {
+  const a = $('#aj-ant'); if (!a) return;
+  const erro = (x) => { const e = $('#aj-erro'); e.textContent = x || ''; e.hidden = !x; };
+  const salvar = async (corpo, msg) => { erro(''); try { est.ajustes = await api('POST', 'ajustes', corpo); await carregar(); toast(msg); } catch (e) { erro(e.message); } };
+  a.onchange = () => { $('#aj-faixas').classList.toggle('apagado', !a.checked); if (!a.checked) salvar({ antecipar: { ativo: false } }, 'Desconto ao antecipar desligado'); };
+  $('#aj-ant-salvar').onclick = () => salvar({ antecipar: { ativo: a.checked, faixas: [0, 1, 2].map((i) => ({ meses: $('#aj-m' + i).value, pct: $('#aj-p' + i).value })) } }, a.checked ? 'Desconto ao antecipar ligado' : 'Desconto ao antecipar desligado');
+  const m = $('#aj-mul');
+  m.onchange = () => { $('#aj-mfaixas').classList.toggle('apagado', !m.checked); if (!m.checked) salvar({ multa: { ativo: false } }, 'Multa por atraso desligada'); };
+  $('#aj-mul-salvar').onclick = () => salvar({ multa: { ativo: m.checked, pct: $('#aj-mpct').value, valor: $('#aj-mval').value, apos: $('#aj-mapos').value } }, m.checked ? 'Multa por atraso ligada' : 'Multa por atraso desligada');
+  const tx = $('#aj-termos'); if (!tx) return;
+  $('#aj-termos-modelo').onclick = async () => {
+    const usar = async () => { tx.value = (await api('GET', 'termos/modelo')).texto; tx.focus(); };
+    if (tx.value.trim()) confirmarAcao('Trocar pelo modelo?', 'O texto que está na caixa será substituído pelo modelo (nada é publicado ainda).', 'Trocar', usar); else usar().catch((e) => erro(e.message));
+  };
+  $('#aj-termos-salvar').onclick = () => confirmarAcao('Publicar estes termos?', 'Vira uma nova versão. Novos cadastros precisam aceitar; clientes atuais veem um aviso para aceitar. Versões antigas e aceites continuam guardados.', 'Publicar', async () => {
+    const r = await api('POST', 'termos', { texto: tx.value }); est.termos = await api('GET', 'termos'); render(); toast(r.nova ? `Versão ${r.versao} publicada` : 'O texto não mudou: continua a mesma versão');
+  });
+}
+
+// ================= Importar CSV =================
+function formImportar() {
+  const d = abrirDialogo(`<h2>Importar membros por CSV</h2>
+    <p class="dica">Colunas: nome, telefone, grupo (nome do streaming), valor, dia (vencimento), obs. Só nome, telefone e grupo são obrigatórios. Aceita o mesmo arquivo que o botão Exportar CSV gera.</p>
+    <div class="campo"><label for="csv-arq">Arquivo .csv</label><input id="csv-arq" type="file" accept=".csv,text/csv,text/plain"></div>
+    <label class="check"><input type="checkbox" id="csv-grupo" checked> Já estão no grupo do WhatsApp</label>
+    <label class="check"><input type="checkbox" id="csv-pago"> Marcar o mês atual como pago</label>
+    <div id="csv-res" class="previa-reaj" aria-live="polite"></div>
+    <div class="erro-form" id="erroForm" hidden></div>
+    <div class="rodape"><button class="btn" value="x" formnovalidate>Cancelar</button><button type="button" class="btn" id="csv-ver">Ver prévia</button><button type="submit" class="btn pri" id="csv-ok" disabled>Importar</button></div>`);
+  let texto = '';
+  const erro = (x) => { const e = $('#erroForm', d); e.textContent = x || ''; e.hidden = !x; };
+  $('#csv-arq', d).onchange = async (e) => {
+    erro(''); $('#csv-ok', d).disabled = true; $('#csv-res', d).textContent = '';
+    const f = e.target.files[0]; if (!f) return;
+    const buf = await f.arrayBuffer(); texto = new TextDecoder('utf-8').decode(buf);
+    if (texto.includes('�')) texto = new TextDecoder('windows-1252').decode(buf);
+  };
+  const corpo = (simular) => ({ csv: texto, simular, jaNoGrupo: $('#csv-grupo', d).checked, mesPago: $('#csv-pago', d).checked });
+  $('#csv-ver', d).onclick = async () => {
+    erro(''); if (!texto) return erro('Escolha um arquivo primeiro.');
+    try {
+      const r = await api('POST', 'importar/membros', corpo(true));
+      $('#csv-res', d).innerHTML = `<b>${r.validos} de ${r.total} linhas válidas.</b>${r.erros_total ? `<ul>${r.erros.slice(0, 15).map((x) => `<li>Linha ${x.linha}: ${esc(x.erro)}</li>`).join('')}</ul>${r.erros_total > 15 ? `<p class="dica">e mais ${r.erros_total - 15} linhas com problema</p>` : ''}` : ''}${r.previa.length ? `<ul>${r.previa.slice(0, 8).map((x) => `<li>${esc(x.nome)} · ${esc(x.grupo)} · ${brl(x.valor)}</li>`).join('')}</ul>` : ''}`;
+      $('#csv-ok', d).disabled = !r.validos;
+    } catch (e) { erro(e.message); }
+  };
+  $('#csv-ok', d).onclick = async (e) => {
+    e.preventDefault(); erro('');
+    try { const r = await api('POST', 'importar/membros', corpo(false)); d.close(); toast(`${r.importados} ${r.importados === 1 ? 'membro importado' : 'membros importados'}`); carregar(); }
+    catch (err) { erro(err.message); }
+  };
+}
+
+// ================= Eventos =================
+document.addEventListener('toggle', (e) => { const d = e.target; if (d && d.classList && d.classList.contains('gcard')) { const id = +d.dataset.gid; if (d.open) est.gruposAbertos.add(id); else est.gruposAbertos.delete(id); } if (d && d.classList && d.classList.contains('tcard')) { if (d.open) est.textosAbertos.add(d.dataset.tid); else est.textosAbertos.delete(d.dataset.tid); } }, true);
+let atvTimer; document.addEventListener('input', (e) => { if (e.target.id === 'atvBusca') { est.atvBusca = e.target.value; clearTimeout(atvTimer); atvTimer = setTimeout(async () => { await carregarAtividade(); const pos = e.target.selectionStart; render(); const novo = document.getElementById('atvBusca'); if (novo) { novo.focus(); novo.setSelectionRange(pos, pos); } }, 300); } });
+document.addEventListener('focusin', (e) => { if (e.target.matches && e.target.matches('textarea[data-tx]')) est.ultimoTexto = e.target; });
+document.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('textarea[data-tx]')) atualizarPrevia(e.target.closest('details')); });
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('button, a'); if (!t) return;
+  const ds = t.dataset;
+  try {
+    if (ds.aba) { est.aba = ds.aba; est.busca = ''; try { localStorage.setItem('gc-aba', est.aba); } catch {} if (est.aba === 'mensagens') est.mensagens = await api('GET', 'mensagens'); if (est.aba === 'textos') est.textos = await api('GET', 'textos').catch(() => []); if (est.aba === 'atividade') await carregarAtividade(); if (est.aba === 'whatsapp') { est.zap = null; render(); await carregarZap(); } if (est.aba === 'comunicado' && !DEMO) est.comunicados = await api('GET', 'comunicados').catch(() => []); if (est.aba === 'ajustes' && !DEMO) { est.ajustes = await api('GET', 'ajustes').catch(() => null); est.termos = await api('GET', 'termos').catch(() => null); } render(); return; }
+    if (ds.filtro) { est.filtro = ds.filtro; render(); return; }
+    if (ds.ordenarPag) { est.ordemPag = { col: ds.ordenarPag, dir: est.ordemPag.col === ds.ordenarPag ? -est.ordemPag.dir : 1 }; render(); return; }
+    if (ds.calNav !== undefined) { await calIr(ds.calNav); return; }
+    if (ds.calDia) { est.cal.dia = est.cal.dia === ds.calDia ? null : ds.calDia; redesenharCal(); return; }
+    if (ds.ordenar) { est.ordem = { col: ds.ordenar, dir: est.ordem.col === ds.ordenar ? -est.ordem.dir : 1 }; render(); return; }
+    if (ds.confirmar) { t.disabled = true; const r = await api('POST', `pagamentos/${ds.confirmar}/confirmar`, {}); toast(r.adicionadoAuto ? 'Pago e adicionado ao grupo' : r.precisaAdicionar ? 'Pago. Agora adicione ao grupo.' : 'Pagamento confirmado'); carregar(); return; }
+    if (ds.cobrar) { t.disabled = true; await api('POST', `pagamentos/${ds.cobrar}/cobrar`, {}); toast('Cobrança enviada no WhatsApp'); t.disabled = false; return; }
+    if (ds.grupo) { await api('POST', `membros/${ds.grupo}/grupo`, { no_grupo: ds.val === '1' }); toast(ds.val === '1' ? 'Marcado como no grupo' : 'Marcado como fora do grupo'); carregar(); return; }
+    if (ds.pix) { const r = await api('GET', `pagamentos/${ds.pix}/pix`); copiar(r.pix); return; }
+    if (ds.prazo) { const x = (est.dados.acoes.atrasados || []).find((y) => y.id === +ds.prazo) || est.pagamentos.find((y) => y.id === +ds.prazo); if (x) formPrazo(x); return; }
+    if (ds.mais) { menuPagamento(est.pagamentos.find((p) => p.id === +ds.mais)); return; }
+    if (ds.avisarSenha) { const sv = est.servicos.find((x) => x.id === +ds.avisarSenha); return confirmarAcao(`Avisar clientes do ${sv.nome}?`, 'Quem está em dia recebe uma mensagem no WhatsApp para ver a nova senha na área do cliente. A senha não vai na mensagem.', 'Enviar aviso', async () => { const r = await api('POST', `servicos/${sv.id}/avisar-senha`, {}); toast(r.enviando ? `Aviso sendo enviado para ${r.enviando} ${r.enviando === 1 ? 'cliente' : 'clientes'}` : 'Nenhum cliente com acesso liberado neste grupo'); }); }
+    if (ds.syncGrupo) {
+      t.disabled = true;
+      const r = await api('POST', `membros/${ds.syncGrupo}/sincronizar`, { acao: ds.acao });
+      toast(r.feito ? (ds.acao === 'add' ? 'Adicionado ao grupo do WhatsApp' : 'Removido do grupo do WhatsApp') : (r.erro ? `Não consegui: ${r.erro}. Faça à mão e marque como feito.` : 'Este grupo não tem vínculo com o WhatsApp. Faça à mão.'));
+      carregar(); return;
+    }
+    if (ds.convite) { t.disabled = true; try { await api('POST', `membros/${ds.convite}/convite`, {}); toast('Convite enviado por WhatsApp'); } catch (e) { toast(e.message); t.disabled = false; return; } carregar(); return; }
+    if (ds.reajustar) return formReajuste(est.servicos.find((x) => x.id === +ds.reajustar));
+    if ('atvOrigem' in ds) { est.atvOrigem = ds.atvOrigem; await carregarAtividade(); render(); return; }
+    if ('novaEspera' in ds) return formEspera();
+    if (ds.avisarEspera) return formAvisarVaga(est.espera.find((x) => x.id === +ds.avisarEspera));
+    if (ds.esperaEntrou) { await api('POST', `espera/${ds.esperaEntrou}/status`, { status: 'entrou' }); toast('Marcado como entrou'); carregar(); return; }
+    if (ds.removerEspera) { await api('DELETE', `espera/${ds.removerEspera}`); toast('Removido da lista'); carregar(); return; }
+    if (ds.resolverChamado) { t.disabled = true; await api('POST', `chamados/${ds.resolverChamado}/resolver`, {}); toast('Marcado como resolvido. O cliente foi avisado.'); carregar(); return; }
+    if ('importarCsv' in ds) return formImportar();
+    if (ds.aprovarSol) { t.disabled = true; await api('POST', `solicitacoes/${ds.aprovarSol}/aprovar`, {}); toast('Pedido aprovado. O cliente foi avisado.'); carregar(); return; }
+    if (ds.recusarSol) { t.disabled = true; await api('POST', `solicitacoes/${ds.recusarSol}/recusar`, {}); toast('Pedido recusado. O cliente foi avisado.'); carregar(); return; }
+    if (ds.insVar) { const ta = est.ultimoTexto && document.body.contains(est.ultimoTexto) ? est.ultimoTexto : t.closest('details').querySelector('textarea'); ta.focus(); ta.setRangeText(ds.insVar, ta.selectionStart, ta.selectionEnd, 'end'); atualizarPrevia(t.closest('details')); return; }
+    if (ds.addVar) { const det = t.closest('details'); const caixa = det.querySelector('.tvars'); if (caixa.children.length >= 6) { toast('No máximo 6 variações'); return; } caixa.insertAdjacentHTML('beforeend', campoVariacao(ds.addVar, '')); caixa.lastElementChild.querySelector('textarea').focus(); return; }
+    if ('rmVar' in ds) { const caixa = t.closest('.tvars'); if (caixa.children.length <= 1) { toast('Deixe pelo menos uma variação'); return; } const det = t.closest('details'); t.closest('.tvar').remove(); atualizarPrevia(det); return; }
+    if (ds.salvarTextos) { const det = t.closest('details'); const lista = [...det.querySelectorAll('textarea')].map((x) => x.value).filter((x) => x.trim()); t.disabled = true; await api('PUT', `textos/${ds.salvarTextos}`, { textos: lista }); est.textos = await api('GET', 'textos'); toast('Texto salvo'); render(); return; }
+    if (ds.restaurarTextos) { return confirmarAcao('Restaurar o texto padrão?', 'Os textos que você escreveu para esta mensagem serão apagados.', 'Restaurar', async () => { await api('DELETE', `textos/${ds.restaurarTextos}`); est.textos = await api('GET', 'textos'); toast('Texto padrão restaurado'); render(); }); }
+    if ('novoMembro' in ds) return formMembro();
+    if (ds.editarMembro) return formMembro(est.membros.find((m) => m.id === +ds.editarMembro));
+    if ('novoGrupo' in ds || ds.editarGrupo) {
+      if (!est.zapGrupos.length) est.zapGrupos = await api('GET', 'whatsapp/grupos').catch(() => []);
+      return formGrupo(ds.editarGrupo ? est.servicos.find((s) => s.id === +ds.editarGrupo) : undefined);
+    }
+    if ('zapConectar' in ds) { t.disabled = true; const r = await api('POST', 'whatsapp/conectar'); est.qr = r.qr || null; if (r.conectado) toast('Já está conectado'); await carregarZap(); render(); return; }
+    if ('filaEnviar' in ds) { t.disabled = true; const r = await api('POST', 'whatsapp/fila/enviar'); toast(r.enviadas ? `${r.enviadas} mensagem(ns) enviada(s)` : 'Nada saiu agora; tento de novo em 1 minuto'); await carregarZap(); render(); return; }
+    if ('filaLimpar' in ds) { confirmarAcao('Descartar a fila?', 'As mensagens que estão esperando o WhatsApp não serão enviadas.', 'Descartar', async () => { const r = await api('POST', 'whatsapp/fila/limpar'); toast(`${r.descartadas} mensagem(ns) descartada(s)`); await carregarZap(); render(); }); return; }
+    if ('zapSair' in ds) { await api('POST', 'whatsapp/desconectar'); est.qr = null; toast('Número desconectado'); await carregarZap(); render(); return; }
+    if ('backupEmail' in ds) { t.disabled = true; t.textContent = 'Enviando...'; const r = await api('POST', 'backup/email').catch((e) => ({ erro: e.message })); toast(r.enviado ? `Backup enviado por e-mail (${r.partes} parte${r.partes > 1 ? 's' : ''})` : 'Não consegui enviar: ' + (r.erro || 'erro')); await carregar(); return; }
+    if ('resumoMes' in ds) {
+      const r = await api('GET', 'resumo-mes');
+      const d = abrirDialogo(`<h2>Resumo do mês</h2><p class="dica">É o que chega no seu WhatsApp todo dia 1º${est.dados.backup_email ? ' (e no e-mail, se configurado)' : ''}.</p><pre class="resumo-mes">${esc(r.texto)}</pre><div class="rodape"><button class="btn" type="button" id="copiarResumo">Copiar</button><button class="btn pri" value="x">Fechar</button></div>`);
+      $('#copiarResumo', d).onclick = async () => { try { await navigator.clipboard.writeText(r.texto); toast('Resumo copiado'); } catch { toast('Não consegui copiar'); } };
+      return;
+    }
+    if ('backupZap' in ds) { t.disabled = true; const r = await api('POST', 'backup'); toast(r.enviado ? 'Backup enviado no seu WhatsApp' : 'Backup guardado no servidor, mas o envio falhou: ' + (r.erro || 'desligado')); t.disabled = false; return; }
+    if ('rotina' in ds) { t.disabled = true; const r = await api('POST', 'rotina'); toast(`${r.enviados.lembretes} lembretes e ${r.enviados.cobrancas} cobranças enviados`); est.mensagens = await api('GET', 'mensagens'); carregar(); return; }
+  } catch (err) { toast(err.message); t.disabled = false; }
+});
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'busca') {
+    est.busca = e.target.value; const pos = e.target.selectionStart; render();
+    const b = $('#busca'); b.focus(); b.setSelectionRange(pos, pos);
+  }
+});
+$('#mesAnt').onclick = () => { est.comp = somarMes(est.comp, -1); carregar(); };
+$('#mesProx').onclick = () => { est.comp = somarMes(est.comp, 1); carregar(); };
+setInterval(async () => { if (est.aba === 'whatsapp' && est.zap && est.zap.estado !== 'open' && est.zap.estado !== 'teste' && !DEMO) { await carregarZap(); if (est.zap.estado === 'open') { est.qr = null; est.zapGrupos = await api('GET', 'whatsapp/grupos').catch(() => []); toast('WhatsApp conectado'); await carregar(); return; } render(); } }, 4000);
+window.addEventListener('resize', () => { if (est.aba === 'geral' && est.dados) desenharGrafico(); });
+
+// ================= Modo exemplo (quando o painel é aberto fora do servidor) =================
+function criarDemo() {
+  const hoje = new Date(); const H = isoData(hoje); const C = compDe(hoje);
+  const grupos = [
+    ['Netflix 1', 59.9, 10, 4, 25], ['Netflix 2', 59.9, 22, 4, 25], ['Max', 49.9, 11, 4, 22],
+    ['Disney+', 46.9, 5, 4, 20], ['Prime Video', 19.9, 15, 3, 12], ['YouTube Premium', 53.9, 28, 6, 15],
+  ];
+  const nomes = ['Ana Souza','Bruno Lima','Carla Mendes','Diego Rocha','Elisa Prado','Fábio Nunes','Gabriela Reis','Heitor Alves','Isabela Costa','João Pedro','Karina Melo','Lucas Freitas','Mariana Dias','Nicolas Teixeira','Olívia Martins','Paulo Henrique','Rafaela Barros','Sérgio Campos','Tatiane Lopes','Vinícius Ramos','Wesley Moura'];
+  const S = { servicos: [], membros: [], pagamentos: [], custos: [], mensagens: [], seq: 1 };
+  grupos.forEach(([nome, custo, dia, vagas], i) => S.servicos.push({ id: i + 1, nome, custo_mensal: custo, dia_cobranca: dia, vagas, login: '', ativo: 1 }));
+  const ocup = [4, 4, 3, 4, 3, 3];
+  let k = 0;
+  ocup.forEach((q, gi) => { for (let j = 0; j < q; j++) {
+    const g = grupos[gi]; const nm = nomes[k % nomes.length];
+    S.membros.push({ id: k + 1, nome: nm, telefone: '55' + (11 + (k % 9) * 10) + '9' + String(81234567 + k * 1371).slice(0, 8), servico_id: gi + 1, valor: g[4], dia_vencimento: [5, 10, 10, 15, 8, 20, 12][k % 7], no_grupo: 1, ativo: 1 });
+    k++;
+  } });
+  // 6 meses de histórico
+  for (let i = -5; i <= 0; i++) {
+    const comp = somarMes(C, i);
+    S.servicos.forEach((s) => S.custos.push({ servico_id: s.id, competencia: comp, valor: s.custo_mensal }));
+    S.membros.forEach((m, idx) => {
+      if (i < -3 && idx > 16) return; // clientes que entraram depois
+      const [y, mo] = comp.split('-').map(Number); const ult = new Date(y, mo, 0).getDate();
+      const venc = `${comp}-${String(Math.min(m.dia_vencimento, ult)).padStart(2, '0')}`;
+      let status = 'pago';
+      if (i === 0) { const d = diasEntre(H, venc); status = d > 0 ? (idx % 5 === 0 ? 'pago' : 'pendente') : idx % 6 === 1 ? 'pendente' : idx === 9 ? 'comprovante' : 'pago'; }
+      if (i === -1 && idx === 13) status = 'isento';
+      S.pagamentos.push({ id: S.seq++, membro_id: m.id, competencia: comp, valor: m.valor, vencimento: venc, status, pago_em: status === 'pago' ? (venc < H ? venc : H) + ' 10:12:00' : null, comprovante_arquivo: null, avisos: '{}' });
+    });
+  }
+  // alguém atrasado há bastante tempo e fora do grupo esperando
+  const atrasado = S.pagamentos.find((p) => p.competencia === C && p.status === 'pendente' && diasEntre(p.vencimento, H) >= 5);
+  if (!atrasado) { const p = S.pagamentos.find((p) => p.competencia === C && p.vencimento < H); if (p) { p.status = 'pendente'; p.pago_em = null; p.vencimento = isoData(new Date(hoje.getFullYear(), hoje.getMonth(), Math.max(1, hoje.getDate() - 7))); } }
+  S.membros[20 % S.membros.length].no_grupo = 0;
+  const comp1 = S.pagamentos.find((p) => p.competencia === C && p.status === 'pendente' && p.vencimento >= H);
+  if (comp1) comp1.status = 'comprovante';
+  const memb1 = comp1 ? S.membros.find((m) => m.id === comp1.membro_id) : S.membros[0];
+  const agora = (min) => { const d = new Date(Date.now() - min * 6e4); return `${isoData(d)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:00`; };
+  S.mensagens = [
+    { id: 5, quando: agora(12), direcao: 'enviada', telefone: '5511999998888', tipo: 'modelo', conteudo: comp1 ? `[aviso_admin] Comprovante de ${memb1.nome}: R$ ${comp1.valor},00 - ${S.servicos[memb1.servico_id - 1].nome}. Confira no banco e responda ok ${comp1.id} para confirmar.` : '[aviso_admin] Resumo do dia', ok: 1 },
+    { id: 4, quando: agora(13), direcao: 'recebida', telefone: memb1.telefone, tipo: 'image', conteudo: '[image]', ok: 1 },
+    { id: 3, quando: agora(95), direcao: 'enviada', telefone: S.membros[1].telefone, tipo: 'modelo', conteudo: '[cobranca_atraso] Bruno | Netflix 1 | 20,00 | venceu | 00020126...', ok: 1 },
+    { id: 2, quando: agora(96), direcao: 'enviada', telefone: S.membros[0].telefone, tipo: 'modelo', conteudo: '[lembrete_vencimento] Ana | Netflix 1 | 20,00 | em 2 dias | 00020126...', ok: 1 },
+    { id: 1, quando: agora(400), direcao: 'recebida', telefone: S.membros[4].telefone, tipo: 'text', conteudo: 'pix', ok: 1 },
+  ];
+  return S;
+}
+let S = null;
+function demoApi(metodo, caminho, corpo = {}) {
+  const [rota, qs] = caminho.split('?'); const params = new URLSearchParams(qs || '');
+  const H = isoData(new Date()); const C = compDe(new Date());
+  const serv = (id) => S.servicos.find((s) => s.id === id);
+  const memb = (id) => S.membros.find((m) => m.id === id);
+  const comPag = (p) => { const m = memb(p.membro_id); return { ...p, nome: m.nome, telefone: m.telefone, no_grupo: m.no_grupo, servico: serv(m.servico_id).nome }; };
+  const resumo = (comp) => {
+    const ps = S.pagamentos.filter((p) => p.competencia === comp && p.status !== 'isento');
+    const previsto = ps.reduce((s, p) => s + p.valor, 0), recebido = ps.filter((p) => p.status === 'pago').reduce((s, p) => s + p.valor, 0);
+    const custo = S.custos.filter((c) => c.competencia === comp).reduce((s, c) => s + c.valor, 0);
+    return { competencia: comp, previsto, recebido, custo, lucro: recebido - custo, lucro_previsto: previsto - custo, pagos: ps.filter((p) => p.status === 'pago').length, total: ps.length };
+  };
+  const renov = (s) => { let d = `${C}-${String(s.dia_cobranca).padStart(2, '0')}`; if (d < H) d = `${somarMes(C, 1)}-${String(s.dia_cobranca).padStart(2, '0')}`; return { data: d, dias: diasEntre(H, d) }; };
+  const ativos = () => S.membros.filter((m) => m.ativo);
+  if (rota === 'painel') {
+    const comp = params.get('competencia') || C;
+    const abertos = S.pagamentos.filter((p) => ['pendente', 'comprovante'].includes(p.status) && p.vencimento < H && memb(p.membro_id).ativo).map((p) => ({ ...comPag(p), dias_atraso: diasEntre(p.vencimento, H) }));
+    const acoes = {
+      atrasados: abertos,
+      remover: abertos.filter((p) => p.no_grupo && p.dias_atraso >= 5 && p.status === 'pendente'),
+      adicionar: ativos().filter((m) => !m.no_grupo && !abertos.some((p) => p.membro_id === m.id)).map((m) => ({ membro_id: m.id, nome: m.nome, servico: serv(m.servico_id).nome })),
+      comprovantes: S.pagamentos.filter((p) => p.status === 'comprovante').map(comPag),
+      renovacoes: S.servicos.filter((s) => s.ativo).map((s) => ({ ...s, ...renov(s) })).filter((s) => s.dias <= 2),
+    };
+    const servicos = S.servicos.filter((s) => s.ativo).map((s) => {
+      const ps = S.pagamentos.filter((p) => p.competencia === comp && p.status !== 'isento' && memb(p.membro_id).servico_id === s.id);
+      const previsto = ps.reduce((a, p) => a + p.valor, 0), recebido = ps.filter((p) => p.status === 'pago').reduce((a, p) => a + p.valor, 0);
+      const custo = (S.custos.find((c) => c.servico_id === s.id && c.competencia === comp) || s).valor ?? s.custo_mensal;
+      return { ...s, ocupadas: ativos().filter((m) => m.servico_id === s.id).length, previsto, recebido, custo, lucro_previsto: previsto - custo, renovacao: renov(s) };
+    });
+    const historico = []; for (let i = -5; i <= 0; i++) historico.push(resumo(somarMes(comp, i)));
+    return { competencia: comp, hoje: H, resumo: resumo(comp), historico, servicos, acoes };
+  }
+  if (rota === 'pagamentos') return S.pagamentos.filter((p) => p.competencia === (params.get('competencia') || C)).map(comPag).sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+  if (rota === 'membros' && metodo === 'GET') return ativos().map((m) => ({ ...m, servico: serv(m.servico_id).nome })).sort((a, b) => a.servico.localeCompare(b.servico) || a.nome.localeCompare(b.nome));
+  if (rota === 'servicos' && metodo === 'GET') return S.servicos.filter((s) => s.ativo);
+  if (rota === 'mensagens') return S.mensagens;
+  const num = (v) => Number(String(v).replace(',', '.')) || 0;
+  let mt;
+  if ((mt = rota.match(/^pagamentos\/(\d+)\/(\w+)$/))) {
+    const p = S.pagamentos.find((x) => x.id === +mt[1]);
+    if (mt[2] === 'confirmar') { p.status = 'pago'; p.pago_em = H + ' 12:00:00'; return { precisaAdicionar: !memb(p.membro_id).no_grupo }; }
+    if (mt[2] === 'status') { p.status = corpo.status; p.pago_em = null; return {}; }
+    if (mt[2] === 'cobrar') { const m = memb(p.membro_id); S.mensagens.unshift({ id: Date.now(), quando: H + ' ' + new Date().toTimeString().slice(0, 8), direcao: 'enviada', telefone: m.telefone, tipo: 'modelo', conteudo: `[${p.vencimento < H ? 'cobranca_atraso' : 'lembrete_vencimento'}] ${m.nome.split(' ')[0]} | ${serv(m.servico_id).nome} | ${num(p.valor).toFixed(2).replace('.', ',')}`, ok: 1 }); return {}; }
+    if (mt[2] === 'pix') return { pix: '00020126360014br.gov.bcb.pix0114exemplo@pix.com5204000053039865405' + p.valor.toFixed(2) + '5802BR5913EXEMPLO DEMO6009SAO PAULO62070503***6304ABCD' };
+  }
+  if ((mt = rota.match(/^membros\/(\d+)\/grupo$/))) { memb(+mt[1]).no_grupo = corpo.no_grupo ? 1 : 0; return {}; }
+  if (rota === 'membros' || rota.startsWith('membros/')) {
+    const id = +rota.split('/')[1];
+    if (metodo === 'DELETE') { memb(id).ativo = 0; S.pagamentos = S.pagamentos.filter((p) => !(p.membro_id === id && p.competencia >= C)); return {}; }
+    const tel = String(corpo.telefone).replace(/\D/g, ''); if (tel.length < 10) throw new Error('Telefone inválido. Use DDD + número, ex: 11 99999-8888');
+    const dados = { nome: corpo.nome, telefone: tel.length <= 11 ? '55' + tel : tel, servico_id: +corpo.servico_id, valor: num(corpo.valor), dia_vencimento: +corpo.dia_vencimento, no_grupo: corpo.no_grupo ? 1 : 0 };
+    if (metodo === 'PUT') { Object.assign(memb(id), dados); return {}; }
+    const novo = { id: Math.max(...S.membros.map((m) => m.id)) + 1, ativo: 1, ...dados }; S.membros.push(novo);
+    const venc = `${C}-${String(novo.dia_vencimento).padStart(2, '0')}`;
+    S.pagamentos.push({ id: S.seq++, membro_id: novo.id, competencia: C, valor: novo.valor, vencimento: venc, status: corpo.mes_atual_pago ? 'pago' : 'pendente', pago_em: corpo.mes_atual_pago ? H + ' 12:00:00' : null, avisos: '{}' });
+    return { id: novo.id };
+  }
+  if (rota === 'servicos' || rota.startsWith('servicos/')) {
+    const id = +rota.split('/')[1];
+    if (metodo === 'DELETE') { if (ativos().some((m) => m.servico_id === id)) throw new Error('Remova ou mova os membros deste grupo antes'); serv(id).ativo = 0; return {}; }
+    const dados = { nome: corpo.nome, custo_mensal: num(corpo.custo_mensal), dia_cobranca: +corpo.dia_cobranca, vagas: +corpo.vagas, login: corpo.login };
+    if (metodo === 'PUT') { Object.assign(serv(id), dados); S.custos.filter((c) => c.servico_id === id && c.competencia >= C).forEach((c) => (c.valor = dados.custo_mensal)); return {}; }
+    const novo = { id: Math.max(...S.servicos.map((s) => s.id)) + 1, ativo: 1, ...dados }; S.servicos.push(novo);
+    S.custos.push({ servico_id: novo.id, competencia: C, valor: novo.custo_mensal }); return { id: novo.id };
+  }
+  if (rota === 'whatsapp') return { estado: 'open', provedor: 'evolution', grupos_auto: true };
+  if (rota === 'whatsapp/grupos') return [{ jid: '1@g.us', nome: 'Netflix da Família' }, { jid: '2@g.us', nome: 'Max / Disney' }];
+  if (rota === 'rotina') return { enviados: { lembretes: 0, cobrancas: 0 } };
+  throw new Error('Indisponível no exemplo');
+}
+
+// ================= Início =================
+(async function iniciar() {
+  try {
+    const r = await fetch('api/servicos', { credentials: 'same-origin' });
+    if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) throw new Error();
+  } catch { DEMO = true; S = criarDemo(); $('#subtitulo').textContent = 'Exemplo com dados fictícios'; }
+  if (!DEMO) { const sair = $('#sair'); sair.hidden = false; sair.onclick = () => fetch('logout', { method: 'POST', credentials: 'same-origin' }).finally(() => location.reload()); }
+  try { await carregar(); }
+  catch (e) { $('#conteudo').innerHTML = `<div class="vazio">Não foi possível carregar: ${esc(e.message)}</div>`; }
+})();
+</script>

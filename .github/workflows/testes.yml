@@ -1,0 +1,27 @@
+# Roda os testes automaticamente a cada envio (push) e em cada pull request.
+# Grátis no GitHub (repositórios públicos e privados têm minutos gratuitos por mês).
+name: Testes
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Conferir sintaxe
+        run: for f in src/*.js public/cliente/*.js; do node --check "$f"; done
+      - name: Testes
+        run: node --test --test-concurrency=1 test/*.test.js
+        env:
+          TZ: America/Sao_Paulo

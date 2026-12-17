@@ -1,0 +1,82 @@
+# Sobe tudo de uma vez: painel + bot (gestor), Evolution API, banco e cache.
+# Uso: docker compose up -d --build
+
+# Logs com tamanho máximo: cada serviço guarda no máximo 3 arquivos de 10 MB (sem isso o disco enche com o tempo)
+x-logs: &logs
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  gestor:
+    <<: *logs
+    build: .
+    restart: always
+    env_file: .env
+    environment:
+      DATA_DIR: /dados
+      NODE_NO_WARNINGS: "1"
+    volumes:
+      - ./data:/dados
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - evolution
+
+  evolution:
+    <<: *logs
+    image: evoapicloud/evolution-api:v2.3.7
+    restart: always
+    environment:
+      SERVER_URL: http://evolution:8080
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY}
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:${POSTGRES_SENHA:-evolution}@postgres:5432/evolution?schema=public
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://redis:6379/6
+      CACHE_REDIS_PREFIX_KEY: evolution
+      CACHE_LOCAL_ENABLED: "false"
+      WEBHOOK_GLOBAL_ENABLED: "false"
+      # Só erros e avisos no log (o modo detalhado registrava cada consulta de grupo)
+      LOG_LEVEL: ${EVOLUTION_LOG_LEVEL:-ERROR,WARN}
+      LOG_BAILEYS: error
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "false"
+      DATABASE_SAVE_MESSAGE_UPDATE: "false"
+      DATABASE_SAVE_DATA_CONTACTS: "true"
+      DATABASE_SAVE_DATA_CHATS: "true"
+    volumes:
+      - evolution_instances:/evolution/instances
+    depends_on:
+      - postgres
+      - redis
+    # Só acessível pelos outros contêineres (o painel), nunca pela internet
+    expose:
+      - "8080"
+
+  postgres:
+    <<: *logs
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_DB: evolution
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: ${POSTGRES_SENHA:-evolution}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    <<: *logs
+    image: redis:7
+    restart: always
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+
+volumes:
+  evolution_instances:
+  postgres_data:
+  redis_data:

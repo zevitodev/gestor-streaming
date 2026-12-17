@@ -1,0 +1,12 @@
+# NUNCA envie para o GitHub: senhas, banco de dados, backups e comprovantes
+.env
+.env.*
+!.env.exemplo
+data/
+*.db
+*.db-*
+*.db.gz
+*.gsbk
+*.key
+node_modules/
+*.zip
